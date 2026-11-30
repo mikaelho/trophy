@@ -335,6 +335,36 @@ Object.assign(RULES, {
   note_remove(db, { id }) { const n = note(db, id); return done([del('note', n.id)]); },
 });
 
+// --- the map: labels the GM puts on it, each pointing at a place ----------------------------
+// maplabel/<id> {text, x, y, lx, ly, created_at}: (x, y) is the place the line points at and
+// (lx, ly) the middle of the label, both as fractions (0..1) of the map's width and height.
+const MAP_TEXT = 120;
+const frac = (v, d) => { const n = Number(v); return Number.isFinite(n) ? Math.round(clamp(n, 0, 1) * 10000) / 10000 : d; };
+function mapLabel(db, id) {
+  const l = db.get('maplabel', id);
+  if (!l) throw new RuleError('This map label no longer exists.');
+  return l;
+}
+Object.assign(RULES, {
+  map_label_add(db, { text = '', x, y, lx, ly }) {
+    const id = newId(), px = frac(x, 0.5), py = frac(y, 0.5);
+    return done([put('maplabel', id, {
+      text: cut(String(text).trim(), MAP_TEXT), x: px, y: py, lx: frac(lx, px), ly: frac(ly, py), created_at: new Date().toISOString(),
+    }, 0)], { id });
+  },
+  map_label_save(db, { id, text }) {
+    const l = mapLabel(db, id);
+    return done([patch('maplabel', l, { text: cut(String(text ?? '').trim(), MAP_TEXT) }, false)]);
+  },
+  // Move the place (x, y) or the label (lx, ly).
+  map_label_move(db, { id, ...pos }) {
+    const l = mapLabel(db, id), fields = {};
+    for (const k of ['x', 'y', 'lx', 'ly']) if (pos[k] != null) fields[k] = frac(pos[k], l[k]);
+    return done(Object.keys(fields).length ? [patch('maplabel', l, fields, false)] : []);
+  },
+  map_label_remove(db, { id }) { const l = mapLabel(db, id); return done([del('maplabel', l.id)]); },
+});
+
 export function compute(db, op, args = {}) {
   const fn = RULES[op];
   if (!fn) throw new RuleError('Unknown operation: ' + op);

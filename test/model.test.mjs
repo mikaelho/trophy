@@ -401,3 +401,21 @@ test('the latest Django dump keeps its Fort Duhrin marks when imported', () => {
   const t = Object.values(docs).find(d => d.name === 'Tracksey' && 'hearthfire_marks' in d);
   assert.equal(Object.keys(t.hearthfire_marks).length, 6);
 });
+
+test('map labels: placed, edited, moved, kept on the map, removed', () => {
+  const { page, run } = setup();
+  const v = page();
+  const { id } = run(v, 'map_label_add', { x: 0.25, y: 0.5, lx: 0.3, ly: 0.45 });
+  assert.deepEqual((({ text, x, y, lx, ly }) => ({ text, x, y, lx, ly }))(v.get('maplabel', id)), { text: '', x: 0.25, y: 0.5, lx: 0.3, ly: 0.45 });
+  run(v, 'map_label_save', { id, text: '  Grave of the Twins  ' });
+  assert.equal(v.get('maplabel', id).text, 'Grave of the Twins');
+  run(v, 'map_label_move', { id, lx: 1.4, ly: -0.2 });          // kept on the map
+  assert.deepEqual([v.get('maplabel', id).lx, v.get('maplabel', id).ly, v.get('maplabel', id).x], [1, 0, 0.25]);
+  run(v, 'map_label_move', { id, x: 0.123456789, y: 'x' });     // rounded; nonsense keeps the old value
+  assert.deepEqual([v.get('maplabel', id).x, v.get('maplabel', id).y], [0.1235, 0.5]);
+  const { id: other } = run(v, 'map_label_add', { text: 'Ford', x: 0.9, y: 0.9 });
+  assert.deepEqual([v.get('maplabel', other).lx, v.get('maplabel', other).ly], [0.9, 0.9], 'the label starts at its place when not given');
+  run(v, 'map_label_remove', { id });
+  assert.equal(v.get('maplabel', id), null);
+  assert.throws(() => compute(v, 'map_label_save', { id, text: 'x' }), /no longer exists/);
+});

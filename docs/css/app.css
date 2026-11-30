@@ -415,3 +415,42 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 .hf-boxes .box-btn { padding: 0; background: none; color: inherit; }
 .hf-boxes .box-btn.on { background: var(--base-content); }
 .hf-secret { margin: 0.25rem 0; }
+
+/* --- the map ------------------------------------------------------------------------- */
+.map-head { flex-wrap: wrap; gap: 0.5rem; }
+.map-tools { display: flex; align-items: center; gap: 0.75rem; }
+.map-zoom { display: inline-flex; align-items: center; gap: 0.15rem; }
+.map-zoom-value { min-width: 3rem; text-align: center; font-size: 0.8rem; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.map-editor { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.map-editor input { flex: 1; min-width: 10rem; max-width: 24rem; }
+.map-scroll { overflow: auto; border: 1px solid var(--base-300); border-radius: var(--radius); background: #f5f5f3; max-height: calc(100vh - 9rem); }
+.map-stage { position: relative; container-type: inline-size; min-width: 100%; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.map-stage.placing { cursor: crosshair; }
+.map-stage.dragging { cursor: grabbing; }
+.map-image { display: block; width: 100%; height: auto; }
+.map-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-lines line { stroke: #1a1a1a; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+/* The place: a ringed dot, like the towns on the map. */
+.map-place {
+  position: absolute; width: max(0.75cqw, 9px); height: max(0.75cqw, 9px); transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle, #1a1a1a 0 32%, #f5f5f3 34% 54%, #1a1a1a 56%);
+  box-shadow: 0 0 0 max(0.12cqw, 1.5px) #f5f5f3;
+}
+/* The label: a pale banner with a double rule and curled ends, set in spaced capitals. */
+.map-label {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  font-size: max(0.78cqw, 9px); line-height: 1; letter-spacing: 0.05em; text-transform: uppercase; color: #1a1a1a;
+  padding: 0.4em 0.75em 0.32em; background: #f7f7f4;
+  border: 0.09em solid #1a1a1a; box-shadow: inset 0 0 0 0.16em #f7f7f4, inset 0 0 0 0.24em #555, 0 0.08em 0.12em rgb(0 0 0 / 0.25);
+}
+.map-label::before, .map-label::after {
+  content: ""; position: absolute; bottom: -0.38em; width: 0.6em; height: 0.75em; background: #f7f7f4;
+  border: 0.09em solid #1a1a1a; z-index: -1;
+}
+.map-label::before { left: -0.42em; border-radius: 0.5em 0 0 0.35em; border-right: none; transform: skewY(12deg); }
+.map-label::after { right: -0.42em; border-radius: 0 0.5em 0.35em 0; border-left: none; transform: skewY(-12deg); }
+.map-label-empty { opacity: 0.5; }
+.map-label.editable, .map-place.editable { cursor: grab; touch-action: none; }
+.map-label.selected { outline: 2px solid var(--primary); outline-offset: 2px; }
+.map-place.selected { outline: 2px solid var(--primary); outline-offset: 1px; }

@@ -136,6 +136,10 @@ export function describe(view, op, args = {}) {
     case 'person_add': return 'new person';
     case 'person_remove': return `delete ${person(args.id)}`;
     case 'person_save': case 'person_append': return `${person(args.id)}: ${field(args.field)}`;
+    case 'map_label_add': return 'new map label';
+    case 'map_label_save': return `map label ${quote(view.get('maplabel', args.id)?.text)}`.trim();
+    case 'map_label_move': return `move map label ${quote(view.get('maplabel', args.id)?.text)}`.trim();
+    case 'map_label_remove': return `remove map label ${quote(view.get('maplabel', args.id)?.text)}`.trim();
     case 'note_add': return 'new note';
     case 'note_remove': return `delete note ${quote(view.get('note', args.id)?.title) || ''}`.trim();
     case 'note_save': return `note ${quote(view.get('note', args.id)?.title)}: ${field(args.field)}`.replace('note : ', 'note: ');

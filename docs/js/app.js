@@ -15,6 +15,7 @@ import { bestiary } from './views/bestiary.js';
 import { equipment } from './views/equipment.js';
 import { people } from './views/people.js';
 import { notes } from './views/notes.js';
+import { map } from './views/map.js';
 
 const root = document.getElementById('app');
 const SAVED = 'trophy-relay';
@@ -179,6 +180,7 @@ function page() {
   if (view === 'overview' && gm) return overview(app);
   if (view === 'roller') return roller(app);
   if (view === 'bestiary') return bestiary(app);
+  if (view === 'map') return map(app);
   if (view === 'people' && gm) return people(app);
   if (view === 'notes' && gm) return notes(app);
   if (view === 'equipment' && gm) return equipment(app);
@@ -186,7 +188,7 @@ function page() {
   return characterList(app);
 }
 
-const NAV = [['', 'Characters'], ['overview', 'Overview'], ['roller', 'Roller'], ['bestiary', 'Bestiary'], ['people', 'People'], ['notes', 'Notes'], ['equipment', 'Equipment']];
+const NAV = [['', 'Characters'], ['overview', 'Overview'], ['roller', 'Roller'], ['bestiary', 'Bestiary'], ['map', 'Map'], ['people', 'People'], ['notes', 'Notes'], ['equipment', 'Equipment']];
 const navView = () => { const { view } = app.route(); return view === 'character' || (GM_VIEWS.has(view) && !gm) ? '' : view; };
 
 const statusText = { connecting: 'Connecting…', upgrading: 'Upgrading the game data…', live: 'Connected', offline: 'Reconnecting…', outdated: 'Update needed' };
