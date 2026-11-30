@@ -422,7 +422,7 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 .map-zoom { display: inline-flex; align-items: center; gap: 0.15rem; }
 .map-zoom-value { min-width: 3rem; text-align: center; font-size: 0.8rem; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .map-editor { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
-.map-editor input { flex: 1; min-width: 10rem; max-width: 24rem; }
+.map-editor textarea { flex: 1; min-width: 10rem; max-width: 24rem; min-height: 0; resize: vertical; }
 .map-scroll { overflow: auto; border: 1px solid var(--base-300); border-radius: var(--radius); background: #f5f5f3; max-height: calc(100vh - 9rem); }
 .map-stage { position: relative; container-type: inline-size; min-width: 100%; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
 .map-stage.placing { cursor: crosshair; }
@@ -436,21 +436,33 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
   border-radius: 50%; background: radial-gradient(circle, #1a1a1a 0 32%, #f5f5f3 34% 54%, #1a1a1a 56%);
   box-shadow: 0 0 0 max(0.12cqw, 1.5px) #f5f5f3;
 }
-/* The label: a pale banner with a double rule and curled ends, set in spaced capitals. */
+/* The label: a pale banner like the map's town signs, the name in spaced serif capitals on
+   the face, with an end tab on each side (drawn in map.js). */
 .map-label {
-  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-  font-size: max(0.78cqw, 9px); line-height: 1; letter-spacing: 0.05em; text-transform: uppercase; color: #1a1a1a;
-  padding: 0.4em 0.75em 0.32em; background: #f7f7f4;
-  border: 0.09em solid #1a1a1a; box-shadow: inset 0 0 0 0.16em #f7f7f4, inset 0 0 0 0.24em #555, 0 0.08em 0.12em rgb(0 0 0 / 0.25);
+  position: absolute; transform: translate(-50%, -50%);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  font-size: max(0.7cqw, 9px); font-weight: 600; line-height: 1.2; letter-spacing: 0.03em; text-transform: uppercase; color: #3d3d3d;
 }
-.map-label::before, .map-label::after {
-  content: ""; position: absolute; bottom: -0.38em; width: 0.6em; height: 0.75em; background: #f7f7f4;
-  border: 0.09em solid #1a1a1a; z-index: -1;
+.map-label-face {
+  position: relative; z-index: 1; display: block; white-space: pre; text-align: center;
+  padding: 0.35em 0.7em 0.3em; background: #f6f6f3; border: 0.06em solid #3a3a3a; border-radius: 0.05em;
 }
-.map-label::before { left: -0.42em; border-radius: 0.5em 0 0 0.35em; border-right: none; transform: skewY(12deg); }
-.map-label::after { right: -0.42em; border-radius: 0 0.5em 0.35em 0; border-left: none; transform: skewY(-12deg); }
+/* The ends: just behind the face's sides, a little lower, the outer corner rolled under. */
+.map-label-end {
+  position: absolute; z-index: 0; top: 0.22em; bottom: -0.24em; width: 0.62em; background: #f6f6f3;
+  border: 0.06em solid #3a3a3a;
+}
+.map-label-end.left { left: -0.42em; border-right: none; }
+.map-label-end.right { right: -0.42em; border-left: none; }
+/* the fold, where the end turns back under the face */
+.map-label-end::before { content: ""; position: absolute; top: 0; bottom: 0; width: 0.05em; background: rgb(58 58 58 / 0.55); }
+.map-label-end.left::before { left: 0.2em; }
+.map-label-end.right::before { right: 0.2em; }
+.map-label-roll { position: absolute; bottom: -0.36em; width: 0.42em; height: 0.42em; overflow: visible; }
+.map-label-end.left .map-label-roll { left: -0.1em; }
+.map-label-end.right .map-label-roll { right: -0.1em; transform: scaleX(-1); }
+.map-label-roll path { fill: #f6f6f3; stroke: #3a3a3a; stroke-width: 0.55; stroke-linecap: round; }
 .map-label-empty { opacity: 0.5; }
 .map-label.editable, .map-place.editable { cursor: grab; touch-action: none; }
-.map-label.selected { outline: 2px solid var(--primary); outline-offset: 2px; }
+.map-label.selected .map-label-face { outline: 2px solid var(--primary); outline-offset: 2px; }
 .map-place.selected { outline: 2px solid var(--primary); outline-offset: 1px; }

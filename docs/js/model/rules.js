@@ -338,7 +338,9 @@ Object.assign(RULES, {
 // --- the map: labels the GM puts on it, each pointing at a place ----------------------------
 // maplabel/<id> {text, x, y, lx, ly, created_at}: (x, y) is the place the line points at and
 // (lx, ly) the middle of the label, both as fractions (0..1) of the map's width and height.
-const MAP_TEXT = 120;
+const MAP_TEXT = 200;
+// Lines kept (each trimmed, empty ones dropped), so a label can run over several lines.
+const mapText = v => cut(String(v ?? '').split('\n').map(x => x.trim()).filter(Boolean).join('\n'), MAP_TEXT);
 const frac = (v, d) => { const n = Number(v); return Number.isFinite(n) ? Math.round(clamp(n, 0, 1) * 10000) / 10000 : d; };
 function mapLabel(db, id) {
   const l = db.get('maplabel', id);
@@ -349,12 +351,12 @@ Object.assign(RULES, {
   map_label_add(db, { text = '', x, y, lx, ly }) {
     const id = newId(), px = frac(x, 0.5), py = frac(y, 0.5);
     return done([put('maplabel', id, {
-      text: cut(String(text).trim(), MAP_TEXT), x: px, y: py, lx: frac(lx, px), ly: frac(ly, py), created_at: new Date().toISOString(),
+      text: mapText(text), x: px, y: py, lx: frac(lx, px), ly: frac(ly, py), created_at: new Date().toISOString(),
     }, 0)], { id });
   },
   map_label_save(db, { id, text }) {
     const l = mapLabel(db, id);
-    return done([patch('maplabel', l, { text: cut(String(text ?? '').trim(), MAP_TEXT) }, false)]);
+    return done([patch('maplabel', l, { text: mapText(text) }, false)]);
   },
   // Move the place (x, y) or the label (lx, ly).
   map_label_move(db, { id, ...pos }) {

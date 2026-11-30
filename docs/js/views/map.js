@@ -14,6 +14,13 @@ const ZOOMS = [1, 1.5, 2, 3];
 const ZOOM_KEY = 'trophy-map-zoom';
 const LOCKED_TITLE = 'Someone is editing this';
 
+// The end of a banner, like the map's town signs: a tab behind the face, set a little lower,
+// with a fold line and its corner rolled up underneath. The tab stretches with the face (a
+// label can have several lines); only the roll is drawn.
+const bannerEnd = side => html`<span class="map-label-end ${side}" aria-hidden="true">
+  <svg class="map-label-roll" viewBox="0 0 6 6"><path d="M1.2 0.2Q0.2 3.6 2.4 4.6Q4.4 5.4 4.8 3.6Q5 2.2 3.4 2.4Q2.4 2.6 2.8 3.6"/></svg>
+</span>`;
+
 let zoom = (() => { try { return ZOOMS.includes(Number(localStorage.getItem(ZOOM_KEY))) ? Number(localStorage.getItem(ZOOM_KEY)) : 1; } catch { return 1; } })();
 let placing = false;    // GM: the next click on the map places a new label
 let selected = null;    // GM: id of the label being edited
@@ -46,7 +53,7 @@ export function map(app) {
     // The label goes a little up and to the side, towards the middle of the map.
     const lx = Math.min(0.95, Math.max(0.05, x + (x < 0.8 ? 0.07 : -0.07))), ly = Math.min(0.96, Math.max(0.04, y + (y > 0.12 ? -0.06 : 0.06)));
     const r = await act('map_label_add', { x, y, lx, ly });
-    if (r) { selected = r.id; app.focus('.map-editor input'); app.render(); }
+    if (r) { selected = r.id; app.focus('.map-editor textarea'); app.render(); }
   };
 
   // Dragging a label or its place (GM). A press without moving selects the label.
@@ -85,7 +92,7 @@ export function map(app) {
         title=${gm ? 'Drag to move the place' : nothing} @pointerdown=${startDrag(l, 'place')}></div>
       <div class="map-label ${gm ? 'editable' : ''} ${isSel ? 'selected' : ''}" style="left:${p.lx * 100}%;top:${p.ly * 100}%"
         title=${gm ? 'Drag to move, click to edit' : nothing} @pointerdown=${startDrag(l, 'label')}>
-        ${l.text || (gm ? html`<span class="map-label-empty">…</span>` : nothing)}</div>`;
+        ${bannerEnd('left')}${bannerEnd('right')}<span class="map-label-face">${l.text || (gm ? html`<span class="map-label-empty">…</span>` : nothing)}</span></div>`;
   };
 
   // The selected label's editor (GM): its text, and removing it.
@@ -96,13 +103,14 @@ export function map(app) {
     const shown = data.queued('map_label_save', { id: l.id }, 'text') ?? l.text;
     return html`<div class="map-editor">
       <span class="field-label">Label</span>
-      <input class="input input-sm ${locked ? 'locked-field' : ''}" data-edit autocomplete="off" placeholder="Name of the place"
-        maxlength="120" .value=${editValue(shown)} ?disabled=${locked} title=${locked ? LOCKED_TITLE : nothing}
+      <textarea class="textarea ${locked ? 'locked-field' : ''}" data-edit rows="2" placeholder="Name of the place (Enter for a new line)"
+        maxlength="200" .value=${editValue(shown)} ?disabled=${locked} title=${locked ? LOCKED_TITLE : nothing}
         @focus=${() => data.lock(k)}
         @blur=${e => {
           if (e.target.value.trim() === String(shown).trim()) { data.unlock(k); e.target.value = e.target.defaultValue; return; }
           data.edit('map_label_save', { id: l.id, text: e.target.value }, k);
-        }} />
+        }}></textarea>
+      <span class="hint">${navigator.platform?.startsWith('Mac') || /iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'}+Enter saves</span>
       <button class="btn btn-ghost btn-sm" title="Remove this label" @click=${() => { selected = null; act('map_label_remove', { id: l.id }); }}>Remove</button>
       <button class="btn btn-ghost btn-sm" title="Done" @click=${() => { selected = null; app.render(); }}>Done</button>
     </div>`;

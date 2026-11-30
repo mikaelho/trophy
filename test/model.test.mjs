@@ -409,6 +409,8 @@ test('map labels: placed, edited, moved, kept on the map, removed', () => {
   assert.deepEqual((({ text, x, y, lx, ly }) => ({ text, x, y, lx, ly }))(v.get('maplabel', id)), { text: '', x: 0.25, y: 0.5, lx: 0.3, ly: 0.45 });
   run(v, 'map_label_save', { id, text: '  Grave of the Twins  ' });
   assert.equal(v.get('maplabel', id).text, 'Grave of the Twins');
+  run(v, 'map_label_save', { id, text: ' Grave of \n\n  the Twins ' });   // several lines, tidied
+  assert.equal(v.get('maplabel', id).text, 'Grave of\nthe Twins');
   run(v, 'map_label_move', { id, lx: 1.4, ly: -0.2 });          // kept on the map
   assert.deepEqual([v.get('maplabel', id).lx, v.get('maplabel', id).ly, v.get('maplabel', id).x], [1, 0, 0.25]);
   run(v, 'map_label_move', { id, x: 0.123456789, y: 'x' });     // rounded; nonsense keeps the old value
