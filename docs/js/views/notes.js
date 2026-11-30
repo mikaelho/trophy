@@ -19,15 +19,15 @@ export function notes(app) {
   const add = async () => {
     search = '';
     const r = await act('note_add');
-    if (r) { open.set(r.id, true); app.focus(`.note-box[data-id="${r.id}"] [data-field=title]`); app.render(); }
+    if (r) { open.set(r.id, true); app.focus(`.note-card[data-id="${r.id}"] [data-field=title]`); app.render(); }
   };
 
   const card = n => {
-    const f = fieldsFor(data, { kind: 'note', row: n, op: 'note_save' });
+    const f = fieldsFor(data, { kind: 'note', row: n, op: 'note_save', app });
     const isOpen = open.has(n.id);
     const header = cardHeader(isOpen, f.shown('title').trim() || html`<span class="placeholder">Untitled</span>`,
       '', () => { open.toggle(n.id); app.render(); });
-    return html`<div class="note-box record ${isOpen ? 'open' : ''}" data-id=${n.id}>
+    return html`<div class="note-card record ${isOpen ? 'open' : ''}" data-id=${n.id}>
       ${header}
       ${isOpen ? html`<div class="record-body">
         <div class="person-top">
@@ -35,7 +35,7 @@ export function notes(app) {
           <button class="btn btn-ghost btn-xs text-error" title="Remove"
             @click=${() => act('note_remove', { id: n.id })}>&times;</button>
         </div>
-        <div class="field-label">Description</div>${f.textarea('description', 4)}
+        <div class="field-label">Description</div>${f.markdown('description', 4)}
       </div>` : nothing}
     </div>`;
   };

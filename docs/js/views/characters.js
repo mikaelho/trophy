@@ -91,8 +91,8 @@ export function characterSheet(app, id) {
         .value=${editValue(shown(field))}
         @blur=${e => { app.editing = null; saveField(field, e.target); app.render(); }}></textarea>`;
     const isLocked = locked(field);
-    const start = async () => {
-      if (isLocked) return;
+    const start = async e => {
+      if (isLocked || e.target.closest('a')) return;   // links inside work as links
       if (await data.lock(key(field))) { app.editing = key(field); app.focus(`[data-key="${key(field)}"]`); app.render(); }
       else toast(LOCKED_TITLE + '.');
     };

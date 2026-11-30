@@ -39,8 +39,9 @@ dice and the relay passes the faces to everyone; Equipment rolls are each viewer
   the die buttons add one more. Cards open and close (closed: name and title), search per viewer
 - `js/views/notes.js` – the GM's notes: title and description, cards that open and close
   (closed: title), search over both
-- `js/views/records.js` – shared parts of People and Notes: locking text fields, open/closed
-  cards (each viewer's own, kept for the tab), search
+- `js/views/records.js` – shared parts of People and Notes: locking text fields, descriptions in
+  markdown (shown formatted, edited on click, like the sheet's notes), open/closed cards (each
+  viewer's own, kept for the tab), search
 - `js/lists.js` – loads `lists/`: descriptors and the d6/d6 tables (named in `TABLES` there,
   since GitHub Pages cannot list a folder)
 - `lists/` – copy of `trophy/lists/` (the page fetches these; GitHub Pages only serves this folder)

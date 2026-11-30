@@ -38,7 +38,7 @@ export function people(app) {
   };
 
   const card = p => {
-    const f = fieldsFor(data, { kind: 'person', row: p, op: 'person_save' });
+    const f = fieldsFor(data, { kind: 'person', row: p, op: 'person_save', app });
     const isOpen = open.has(p.id);
     const addOne = field => html`<button class="btn btn-ghost btn-xs" ?disabled=${f.locked(field)}
       title=${field === 'look' ? 'Add a random descriptor' : 'Add a random piece of equipment'}
@@ -60,7 +60,7 @@ export function people(app) {
         ${f.input('look')}
         <div class="card-head center"><div class="field-label">Equipment</div>${addOne('equipment')}</div>
         ${f.input('equipment')}
-        <div class="field-label">Description</div>${f.textarea('description', 2)}
+        <div class="field-label">Description</div>${f.markdown('description', 2)}
       </div>` : nothing}
     </div>`;
   };

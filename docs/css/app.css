@@ -346,7 +346,7 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 /* --- record lists (People, Notes): cards that open and close --------------------------------- */
 .records { display: flex; flex-direction: column; gap: 0.5rem; }
 .record { padding: 0; }
-.note-box { border: 1px solid var(--base-300); border-radius: var(--radius); background: var(--base-100); }
+.note-card { border: 1px solid var(--base-300); border-radius: var(--radius); background: var(--base-100); }
 .record-head {
   display: flex; align-items: baseline; gap: 0.6rem; width: 100%; padding: 0.6rem 0.85rem; min-width: 0;
   background: none; border: none; text-align: left; cursor: pointer; border-radius: var(--radius);
