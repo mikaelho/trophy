@@ -1,6 +1,13 @@
 {
-  "dataVersion": 4,
+  "dataVersion": 5,
   "docs": {
+    "backpack/0d353b1g4d": {
+      "character": "621y4m1a3z",
+      "name": "",
+      "position": 3,
+      "slot": 3,
+      "uses": 0
+    },
     "backpack/25": {
       "character": "5",
       "name": "",
@@ -106,6 +113,13 @@
       "slot": 2,
       "uses": 0
     },
+    "backpack/3j2x201d0m": {
+      "character": "621y4m1a3z",
+      "name": "",
+      "position": 0,
+      "slot": 0,
+      "uses": 0
+    },
     "backpack/40": {
       "character": "7",
       "name": "",
@@ -176,6 +190,13 @@
       "slot": 0,
       "uses": 0
     },
+    "backpack/4g0s425218": {
+      "character": "621y4m1a3z",
+      "name": "",
+      "position": 1,
+      "slot": 1,
+      "uses": 0
+    },
     "backpack/50": {
       "character": "9",
       "name": "Steel restraints / handcuffs",
@@ -211,6 +232,13 @@
       "slot": 5,
       "uses": 0
     },
+    "backpack/54720w5y3s": {
+      "character": "621y4m1a3z",
+      "name": "",
+      "position": 4,
+      "slot": 4,
+      "uses": 0
+    },
     "backpack/55": {
       "character": "10",
       "name": "Bottle of good spirits",
@@ -244,6 +272,13 @@
       "name": "",
       "position": 4,
       "slot": 4,
+      "uses": 0
+    },
+    "backpack/5i0i713b2e": {
+      "character": "621y4m1a3z",
+      "name": "",
+      "position": 2,
+      "slot": 2,
       "uses": 0
     },
     "backpack/60": {
@@ -314,6 +349,13 @@
       "name": "Heirloom compass",
       "position": 2,
       "slot": 2,
+      "uses": 0
+    },
+    "backpack/6a5x3f1d1o": {
+      "character": "621y4m1a3z",
+      "name": "",
+      "position": 5,
+      "slot": 5,
       "uses": 0
     },
     "backpack/70": {
@@ -470,6 +512,8 @@
       "created_at": "2026-09-06T16:00:06.870Z",
       "drive": "Break the siege on your sibling’s fortress",
       "gender": "fe/male",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 0,
       "hunt_tokens": 1,
@@ -482,10 +526,12 @@
     "character/11": {
       "archived": false,
       "background": "Failed Pilgrim",
-      "conditions": "Guilt (for abandoning so. behind)",
+      "conditions": "Guilt (for abandoning someone behind at Vero's mansion)",
       "created_at": "2026-09-12T17:13:09.520Z",
       "drive": "Buy the orphanage where you were mistreated",
       "gender": "Male",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -502,6 +548,8 @@
       "created_at": "2026-09-12T17:13:09.529Z",
       "drive": "Finance an expedition into the Blossoming Sea",
       "gender": "",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -518,6 +566,8 @@
       "created_at": "2026-09-12T17:13:09.538Z",
       "drive": "Become part of the Swirling Court",
       "gender": "",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -534,6 +584,8 @@
       "created_at": "2026-09-12T17:13:09.545Z",
       "drive": "Pay your father's debt to Bright-Teeth Assyrio",
       "gender": "",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -550,6 +602,8 @@
       "created_at": "2026-09-12T17:13:09.553Z",
       "drive": "Take Cyrus's place at the Earthen Council",
       "gender": "",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -566,6 +620,8 @@
       "created_at": "2026-09-05T08:12:34.071Z",
       "drive": "",
       "gender": "Female",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": true,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -582,6 +638,8 @@
       "created_at": "2026-09-05T08:13:59.282Z",
       "drive": "",
       "gender": "Male",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": true,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -591,6 +649,24 @@
       "occupation": "Blacksmith",
       "player_name": "Hireling"
     },
+    "character/621y4m1a3z": {
+      "archived": false,
+      "background": "Oppressed labourer",
+      "conditions": "",
+      "created_at": "2026-12-02T20:14:38.644Z",
+      "drive": "",
+      "gender": "",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
+      "hireling": false,
+      "hoard": 0,
+      "hunt_tokens": 0,
+      "look": "",
+      "name": "Lennox",
+      "notes": "",
+      "occupation": "Ox",
+      "player_name": "Heavy"
+    },
     "character/7": {
       "archived": false,
       "background": "",
@@ -598,6 +674,8 @@
       "created_at": "2026-09-05T08:36:39.727Z",
       "drive": "",
       "gender": "Female",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": true,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -614,12 +692,21 @@
       "created_at": "2026-09-06T15:35:01.231Z",
       "drive": "Commission a glorious statue of your deity, Saint Yadyck",
       "gender": "M",
+      "hearthfire_marks": {
+        "carousing-0": true,
+        "healing-0": true,
+        "hoard-ft-0": true,
+        "hoard-ft-1": true,
+        "household-ft-0": true,
+        "household-ft-1": true
+      },
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 6,
       "hunt_tokens": 0,
       "look": "Hoarse, utilitarian, loose",
       "name": "Tracksey",
-      "notes": "Saint Yadyck of the Loam:\n\n- Her followers’ rich mulch is sprinkled across their fecund fields, but none will share in their silent harvest.\n- No one speaks the name Yadyck anymore\n- Favorite tavern: Smooth Chainsaw\n-",
+      "notes": "Saint Yadyck of the Loam:\n\n- Her followers’ rich mulch is sprinkled across their fecund fields, but none will share in their silent harvest.\n- No one speaks the name Yadyck anymore\n- Favorite tavern: Smooth Chainsaw\n    - Run by the twins Balor and Brita.\n    - It seems paradoxical that Blood & Sawdust, the most notorious bar in the roughest part of Fort Duhrin, also has the most polite staff and customers of any bar in the entire fort. Perhaps that’s because everyone present knows everyone else is armed to  the teeth with all manner of blades, guns, explosives, poisons, and the like, but Smooth Chainsaw still serves the best and most elegant afternoon tea available, bringing out sterling silver trays and bone china cups and plates, and after what  happened to Old Boris, patrons know to be very careful.",
       "occupation": "Lockpick",
       "player_name": "Pasi"
     },
@@ -630,6 +717,8 @@
       "created_at": "2026-09-06T15:59:59.878Z",
       "drive": "Bribe the justiciars so they erase your crimes",
       "gender": "M",
+      "hearthfire_marks": {},
+      "hearthfire_secret": "",
       "hireling": false,
       "hoard": 0,
       "hunt_tokens": 0,
@@ -1166,6 +1255,22 @@
       "field": "ruin",
       "position": 0
     },
+    "maplabel/2h5t0l126a": {
+      "created_at": "2026-11-30T18:35:39.361Z",
+      "lx": 0.6899,
+      "ly": 0.5986,
+      "text": "Torren's\nBend",
+      "x": 0.6103,
+      "y": 0.5794
+    },
+    "maplabel/500l4k2y1m": {
+      "created_at": "2026-11-30T18:37:12.901Z",
+      "lx": 0.672,
+      "ly": 0.4331,
+      "text": "Last\nRiver",
+      "x": 0.6556,
+      "y": 0.4777
+    },
     "monster/7": {
       "created_at": "2026-09-06T17:58:32.318Z",
       "defences": "",
@@ -1211,6 +1316,24 @@
       "description": "- Fragile - add 1 extra light die when the equipment is applicable; if it comes up 1-3, the equipment is broken; can perhaps be restored with Coin\n- Cursed - add 1 extra dark die to a Risk roll; you do not want to get rid of it\n- Bloodbound - takes Ruin in your stead; becomes ruinously alive with 3 Ruin",
       "position": 1,
       "title": "Special equipment"
+    },
+    "note/4e2d6o0805": {
+      "created_at": "2026-11-24T18:40:44.677Z",
+      "description": "- Gotall - conduit, used to be just a wandering prophet\n- Neven - bodyguard, former devoted widow\n- Ascadeo - wilderness guide (note: escaped cultist)\n- Lennox - ox, previously oppressed labourer\n- Ifori - geomancer and usurped royal\n- Doppel - lumberjack; was an apprentice and got expelled\n\n- Gotall - conduit, who used to be just a wandering prophet (elements, focus, presence, dreams)\n- Neven - bodyguard, former devoted widow (protection, speed, vigilance, patience)\n- Thorian - scarecrow, but really wanted to be a spiritual musician (masks, vigilance, fire, experimentation)\n- Halinka - chandler, left a life of a wrecker due to a curse (light, wax, devotion, lure)\n- Ascadeo - wilderness guide (note: escaped cultist) (foraging, hunting, paths, deception)\n- Lennox - Ox, previously oppressed laborer (destruction, persistence, strength, rebellion)\n- Ifori - geomancer, usurped royal (construction, paths, patterns, commands)\n- Aram - antiquarian, plagued farmer (artifacts, myths, obfuscation, corruption)\n- Revel - vessel, reformed thug, honest (attraction, rituals, surrender, intimidation)\n- Doppel - lumberjack, expelled apprentice (beasts, strength, trails, lore)",
+      "position": 2,
+      "title": "Characters"
+    },
+    "note/6o3p0m3t34": {
+      "created_at": "2026-11-24T22:00:47.509Z",
+      "description": "- If a goat is fed raw materials used in making the manikin, a sympathetic bond is created between the two.\n- If they ever tell a lie, a portion of their body reverts to its inanimate material, though it still functions.\n- They are deathly afraid of being near running water, and will always avoid crossing it.",
+      "position": 3,
+      "title": "Three things you know about hidden manikins"
+    },
+    "note/6p2w5x4z6o": {
+      "created_at": "2026-12-03T10:12:30.228Z",
+      "description": "- condition\n- Inda is actually the vine-doppelgänger",
+      "position": 4,
+      "title": "Devil’s bargains"
     },
     "person/0j333w1p3s": {
       "created_at": "2026-11-04T21:13:08.066Z",
@@ -1332,9 +1455,24 @@
       "name": "Unravel - pull the threads of a Ritual to uncast it, and recast it somewhere else",
       "position": 0
     },
+    "power/2y1d2s3k1j": {
+      "character": "621y4m1a3z",
+      "name": "Hospitality - maintain peace while you share food and drink",
+      "position": 1
+    },
     "power/31": {
       "character": "15",
       "name": "Fault - strike the weakest point of an object with phantasmal force",
+      "position": 2
+    },
+    "power/5c2k335r6e": {
+      "character": "621y4m1a3z",
+      "name": "Blur - touch a creature to blur their form, making their details and boundaries hard to determine",
+      "position": 0
+    },
+    "power/604i2h5n5a": {
+      "character": "621y4m1a3z",
+      "name": "Rewind - slightly push a creature back in time",
       "position": 2
     },
     "power/9": {
@@ -1346,33 +1484,32 @@
       "mat": [
         {
           "color": "light",
-          "id": "0x0q4r5v41",
+          "id": "5b0o5c6q6c",
           "roll": 1,
-          "value": 5
+          "value": 4
         },
         {
-          "color": "dark",
-          "id": "3z0w0x665v",
+          "color": "light",
+          "id": "263w3s6d4p",
           "roll": 1,
           "value": 6
         },
         {
-          "color": "light",
-          "id": "3x3l67090z",
+          "color": "dark",
+          "id": "3e052k084h",
+          "roll": 1,
+          "value": 6
+        },
+        {
+          "color": "dark",
+          "id": "0c5x1l4449",
           "roll": 1,
           "value": 3
         }
       ],
       "sections": [
         {
-          "dice": [
-            {
-              "color": "light",
-              "id": "1z1u633a0d",
-              "roll": 1,
-              "value": 5
-            }
-          ],
+          "dice": [],
           "id": "323bfe81",
           "name": "Tracksey"
         },
@@ -1437,6 +1574,11 @@
       "character": "10",
       "name": "Grace",
       "position": 0
+    },
+    "skill/1i26453t4l": {
+      "character": "621y4m1a3z",
+      "name": "persistence",
+      "position": 1
     },
     "skill/21": {
       "character": "10",
@@ -1533,6 +1675,11 @@
       "name": "patience",
       "position": 3
     },
+    "skill/3s13380n66": {
+      "character": "621y4m1a3z",
+      "name": "strength",
+      "position": 2
+    },
     "skill/40": {
       "character": "15",
       "name": "destruction",
@@ -1556,6 +1703,16 @@
     "skill/6": {
       "character": "5",
       "name": "Athletics",
+      "position": 0
+    },
+    "skill/620p37654c": {
+      "character": "621y4m1a3z",
+      "name": "rebellion",
+      "position": 3
+    },
+    "skill/6k3l321s52": {
+      "character": "621y4m1a3z",
+      "name": "destruction",
       "position": 0
     },
     "skill/7": {
