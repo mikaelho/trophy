@@ -14,7 +14,7 @@ export function roller(app) {
   // Roll every die shown here: {dieId: face}.
   const roll = dice => Object.fromEntries(dice.map(d => [d.id, rollD6()]));
 
-  // A die not rolled yet shows its six face, dimmed so it doesn't read as a rolled 6.
+  // A die not rolled yet shows an empty face.
   const die = d => html`<span class="die ${d.value ? '' : 'unrolled'}" title=${d.value ? nothing : 'Not rolled yet'}
     ${spin(d.value ? `${d.value}:${d.roll || 0}` : null)}>${dieSvg(d.color, d.value, 'die-svg', { blank: !d.value })}</span>`;
   const addButtons = (onAdd, size) => ['light', 'dark'].map(color => html`
@@ -26,7 +26,7 @@ export function roller(app) {
       <h1 class="page-title">Dice Roller</h1>
 
       <div class="roller-bar">
-        <div class="add-row"><span class="hint-label">Add</span>${addButtons(color => act('roller_add_die', { color }), 'die-svg big')}</div>
+        <div class="add-row"><span class="hint-label">Add</span>${addButtons(color => act('roller_add_die', { color }), 'die-svg medium')}</div>
         <div class="add-row">
           <button class="btn btn-sm btn-primary" @click=${() => act('roller_roll', { values: roll(mat) })}>Roll</button>
           <button class="btn btn-sm btn-ghost" @click=${() => act('roller_clear')}>Clear mat</button>

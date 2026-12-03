@@ -249,9 +249,14 @@ input[type=number], input[data-num] { text-align: right; }
 .hint-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; opacity: 0.5; margin-right: 0.25rem; }
 .mat {
   min-height: 11rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start; align-content: flex-start;
-  padding: 1rem; border: 1px solid var(--base-300); border-radius: 0.75rem;
-  background-image: radial-gradient(var(--base-300) 1px, transparent 1px); background-size: 14px 14px;
+  padding: 1rem; border: 1px solid var(--dice-area-edge); border-radius: 0.75rem; background: var(--dice-area);
 }
+/* Where dice wait to be rolled (the mat, each section's dice): a mid grey, so that both the
+   light and the dark dice stand out, in either theme. */
+:root { --dice-area: #cdcdcf; --dice-area-edge: #c0c0c3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --dice-area: #3a3a3c; --dice-area-edge: #47474b; } }
+:root[data-theme="dark"] { --dice-area: #3a3a3c; --dice-area-edge: #47474b; }
+.mat .hint-text, .section-dice .hint-text { color: var(--base-content); opacity: 0.6; }
 .sections-head { display: flex; align-items: center; justify-content: space-between; margin: 1.5rem 0 0.5rem; }
 .sections { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .section-card { flex: 1 1 14rem; border: 1px solid var(--base-300); border-radius: 0.75rem; padding: 0.75rem; background: var(--base-100); }
@@ -261,7 +266,10 @@ input[type=number], input[data-num] { text-align: right; }
   font-size: 0.9rem; font-weight: 600; padding: 0.1rem 0.2rem;
 }
 .roller-input:focus { outline: none; border-bottom-color: var(--primary); }
-.section-dice { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 2.5rem; align-items: center; margin-bottom: 0.5rem; }
+.section-dice {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 3rem; align-items: center; margin-bottom: 0.5rem;
+  padding: 0.4rem 0.5rem; border: 1px solid var(--dice-area-edge); border-radius: 0.5rem; background: var(--dice-area);
+}
 .section-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
 .section-add { max-width: 20rem; margin-top: 0.75rem; }
 .ref-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.75rem; }
@@ -357,7 +365,6 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 .record-body .person-top .field-label { margin-top: 0; }
 .record-body .textarea { min-height: 2rem; font-size: 0.85rem; }
 .record-search { width: 9rem; height: 2rem; }
-.die.unrolled { opacity: 0.45; }
 
 /* --- ledgers: Ruin, Burdens and Coin open their ledger dialog ------------------------ */
 .ledger-open { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }

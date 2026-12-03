@@ -233,23 +233,9 @@ export function characterSheet(app, id) {
         </div>
       </div>
 
-      ${listCard('Skills', `${FREE_SKILLS} free`, 'skill', 'skill', FREE_SKILLS, '+ add skill')}
-      ${listCard('Powers', `${FREE_POWERS} free/Ruin for all`, 'power', 'power', FREE_POWERS, '+ add power')}
-
       <div class="sheet-card"><div class="field-label">Conditions</div>${noteField('conditions')}</div>
 
-      <div class="sheet-card">
-        <div class="card-head center"><div class="field-label">Backpack Equipment</div><div class="field-label">Uses</div></div>
-        <div class="rows">${repeat(backpack, b => b.id, b => html`
-          <div class="list-row center">
-            ${rowInput('backpack', b)}
-            <div class="stepper">
-              <button class="btn btn-ghost btn-xs" @click=${() => act(data.op('adjust_uses', { item: b.id, delta: -1 }))}>&minus;</button>
-              <span class="count">${b.uses}</span>
-              <button class="btn btn-ghost btn-xs" @click=${() => act(data.op('adjust_uses', { item: b.id, delta: 1 }))}>+</button>
-            </div>
-          </div>`)}</div>
-      </div>
+      ${listCard('Skills', `${FREE_SKILLS} free`, 'skill', 'skill', FREE_SKILLS, '+ add skill')}
 
       <div class="sheet-card">
         <div class="card-head"><div class="field-label">Combat Equipment</div><div class="hint">0 free</div></div>
@@ -272,11 +258,26 @@ export function characterSheet(app, id) {
       </div>
 
       <div class="sheet-card">
+        <div class="card-head center"><div class="field-label">Backpack Equipment</div><div class="field-label">Uses</div></div>
+        <div class="rows">${repeat(backpack, b => b.id, b => html`
+          <div class="list-row center">
+            ${rowInput('backpack', b)}
+            <div class="stepper">
+              <button class="btn btn-ghost btn-xs" @click=${() => act(data.op('adjust_uses', { item: b.id, delta: -1 }))}>&minus;</button>
+              <span class="count">${b.uses}</span>
+              <button class="btn btn-ghost btn-xs" @click=${() => act(data.op('adjust_uses', { item: b.id, delta: 1 }))}>+</button>
+            </div>
+          </div>`)}</div>
+      </div>
+
+      <div class="sheet-card">
         <div class="field-label">Found Equipment</div>
         <div class="rows">${repeat(found, r => r.id, r => html`
           <div class="list-row">${rowInput('found', r)}${removeBtn('found', r)}</div>`)}</div>
         ${addForm('found', '+ add found equipment')}
       </div>
+
+      ${listCard('Powers', `${FREE_POWERS} free/Ruin for all`, 'power', 'power', FREE_POWERS, '+ add power')}
     </div>
 
     <div class="sheet-card wide">
