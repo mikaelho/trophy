@@ -226,14 +226,13 @@ export function characterSheet(app, id) {
           </button>
           <button class="burden-value ledger-open" title="Burdens: open the ledger" @click=${ledger('burden')}>${burden}</button>
         </div>
+        <div class="field-label conditions-label">Conditions</div>${noteField('conditions')}
         <div class="number-grid">
+          <span class="field-label">Hunt Tokens</span>${lineInput('hunt_tokens', 'number', { type: 'number', min: 0 })}
           <span class="field-label">Coin</span>
           <button class="ledger-number ledger-open" title="Coin: open the ledger" @click=${ledger('coin')}>${coin}</button>
-          <span class="field-label">Hunt Tokens</span>${lineInput('hunt_tokens', 'number', { type: 'number', min: 0 })}
         </div>
       </div>
-
-      <div class="sheet-card"><div class="field-label">Conditions</div>${noteField('conditions')}</div>
 
       ${listCard('Skills', `${FREE_SKILLS} free`, 'skill', 'skill', FREE_SKILLS, '+ add skill')}
 

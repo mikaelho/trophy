@@ -11,6 +11,8 @@ const scalar = v => String(v ?? '').trim() || '—';
 const names = rows => rows.map(r => r.name.trim()).filter(Boolean);
 const list = items => items.length
   ? html`<ul class="ov-list">${items.map(i => html`<li>${markdownInline(i)}</li>`)}</ul>` : '—';
+// Two numbers in one cell, each with its own small label, so neither is mistaken for the other.
+const nums = (...pairs) => html`<span class="ov-nums">${pairs.map(([k, v]) => html`<span class="ov-num"><span class="ov-k">${k}</span> <b>${v}</b></span>`)}</span>`;
 const md = text => text && text.trim() ? html`<div class="prose ov-md">${markdown(text)}</div>` : '—';
 
 // Per-viewer: which column groups are collapsed (remembered in this browser).
@@ -28,20 +30,21 @@ export function overview(app) {
   const shown = groups.filter(g => !(g.toggle && isHidden(g.key)));
 
   const kids = (model, c, order) => data.childrenOf(model, c.id, order);
+  // In the order of the character sheet.
   const rows = [
     ['Player', c => scalar(c.player_name)],
     ['Occupation · Background', c => pair(c.occupation, c.background)],
     ['Look', c => scalar(c.look)],
-    ['Ruin · Burden', c => `${ruinOf(data, c)} · ${burdenOf(data, c)}`],
-    ['Coin · Hunt Tokens', c => `${coinOf(data, c)} · ${c.hunt_tokens}`],
+    ['Drive', c => md(c.drive)],
+    ['Ruin · Burdens', c => nums(['Ruin', ruinOf(data, c)], ['Burdens', burdenOf(data, c)])],
+    ['Conditions', c => md(c.conditions)],
+    ['Hunt Tokens · Coin', c => nums(['Tokens', c.hunt_tokens], ['Coin', coinOf(data, c)])],
     ['Skills', c => list(names(kids('skill', c)))],
-    ['Powers', c => list(names(kids('power', c)))],
     ['Combat', c => list(names(kids('combat', c)))],
     ['Backpack', c => list(kids('backpack', c, bySlot).filter(b => b.name.trim())
       .map(b => b.uses ? `${b.name} (${b.uses})` : b.name))],
     ['Found', c => list(names(kids('found', c)))],
-    ['Drive', c => md(c.drive)],
-    ['Conditions', c => md(c.conditions)],
+    ['Powers', c => list(names(kids('power', c)))],
     ['Notes', c => md(c.notes)],
     ['Hoard', c => `${c.hoard} / ${HOARD_MAX}`],
     ['Household', c => list(names(kids('household', c)))],

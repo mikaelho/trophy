@@ -470,3 +470,9 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 /* Odds and ends: the Person of Interest under the equipment tables */
 .eq-heading { font-size: 1.125rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
 .poi-part { padding-left: 0.25rem; }
+.conditions-label { margin-top: 0.75rem; }
+
+.ov-nums { display: inline-flex; gap: 0.9rem; flex-wrap: wrap; }
+.ov-num { white-space: nowrap; }
+.ov-num b { font-size: 1.05em; font-variant-numeric: tabular-nums; }
+.ov-k { font-size: 0.7em; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.6; }
