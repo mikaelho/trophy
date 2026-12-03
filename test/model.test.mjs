@@ -421,3 +421,16 @@ test('map labels: placed, edited, moved, kept on the map, removed', () => {
   assert.equal(v.get('maplabel', id), null);
   assert.throws(() => compute(v, 'map_label_save', { id, text: 'x' }), /no longer exists/);
 });
+
+test('the Person of Interest table: every d66 roll has a name, an appearance and a manner', () => {
+  // (lists.js needs a browser, so the rows are read here the same way: | d6 | d6 | cells |)
+  const text = readFileSync(new URL('../docs/lists/person_of_interest.md', import.meta.url), 'utf8');
+  assert.match(text, /^# Person of Interest/);
+  const rows = text.split('\n').filter(l => /^\|\s*\d/.test(l)).map(l => l.replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+  assert.equal(rows.length, 36);
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+    const r = rows.find(x => +x[0] === a && +x[1] === b);
+    assert.ok(r && r.length === 5 && r.slice(2).every(Boolean), `${a} ${b}`);
+  }
+  assert.deepEqual(rows[0].slice(2), ['Adia', 'Stooped, tremulous gestures, fine robes', 'Flowery and effusive praise']);
+});

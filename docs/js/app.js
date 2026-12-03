@@ -50,7 +50,7 @@ const applyTheme = t => {
 };
 let theme = (() => { try { return localStorage.getItem(THEME) || 'auto'; } catch (_) { return 'auto'; } })();
 applyTheme(theme);
-// GM mode: shows the GM's pages (Overview, Equipment, People, Notes). A setting of this browser only.
+// GM mode: shows the GM's pages (Overview, Odds and ends, People, Notes). A setting of this browser only.
 const GM = 'trophy-gm';
 let gm = (() => { try { return localStorage.getItem(GM) === '1'; } catch (_) { return false; } })();
 const toggleGm = () => {
@@ -188,7 +188,7 @@ function page() {
   return characterList(app);
 }
 
-const NAV = [['', 'Characters'], ['overview', 'Overview'], ['roller', 'Roller'], ['bestiary', 'Bestiary'], ['map', 'Map'], ['people', 'People'], ['notes', 'Notes'], ['equipment', 'Equipment']];
+const NAV = [['', 'Characters'], ['overview', 'Overview'], ['roller', 'Roller'], ['bestiary', 'Bestiary'], ['map', 'Map'], ['people', 'People'], ['notes', 'Notes'], ['equipment', 'Odds and ends']];
 const navView = () => { const { view } = app.route(); return view === 'character' || (GM_VIEWS.has(view) && !gm) ? '' : view; };
 
 const statusText = { connecting: 'Connecting…', upgrading: 'Upgrading the game data…', live: 'Connected', offline: 'Reconnecting…', outdated: 'Update needed' };

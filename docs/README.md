@@ -7,9 +7,9 @@ keeps a full copy of the (small) data; changes go to the relay as batches of doc
 and the relay passes them to everyone, so all views stay live like the Django + alive version.
 
 All pages of the Django app are ported: Characters (list and sheet), Overview, Roller,
-Bestiary and Equipment, plus the Map, People (supporting characters) and Notes. Overview, Equipment, People and Notes are the GM's pages,
+Bestiary and Equipment, plus the Map, People (supporting characters) and Notes. Overview, Odds and ends, People and Notes are the GM's pages,
 shown only in **GM mode** (⋯ menu), a setting of each browser. On the Roller, the browser whose Roll button is clicked rolls the
-dice and the relay passes the faces to everyone; Equipment rolls are each viewer's own, as before.
+dice and the relay passes the faces to everyone; Odds and ends rolls are each viewer's own, as before.
 
 ## Layout
 
@@ -35,8 +35,9 @@ dice and the relay passes the faces to everyone; Equipment rolls are each viewer
 - `js/views/bestiary.js` – shared monster boxes, with field locks like the sheet
 - `js/views/map.js` – the campaign map (`img/map.webp`) for everyone; in GM mode, labels in the
   style of the map's town signs, each with a line to a place: + Label, then click the place;
-  drag a label or its place to move it, click a label to rename or remove it. Zoom per viewer
-- `js/views/equipment.js` – 2d6 rolls on the equipment tables (GM mode)
+  drag a label or its place to move it, click a label to rename or remove it. Zoom with the browser
+- `js/views/equipment.js` – Odds and ends (GM mode): 2d6 rolls on the equipment tables, and a
+  Person of Interest (name, appearance and manner, a roll each on `lists/person_of_interest.md`)
 - `js/views/people.js` – supporting characters (GM mode): generated Look (three descriptors) and
   Equipment (one roll on each equipment table) as comma-separated lists, then freely edited;
   the die buttons add one more. Cards open and close (closed: name and title), search per viewer

@@ -1,7 +1,8 @@
 // The map: the campaign map for everyone, with labels in the style of the map's own town
 // signs, each with a line to the exact place it names. The GM (GM mode) adds labels, moves
 // the label or its place by dragging, and edits or removes the selected one. Positions are
-// fractions of the map, so they hold at any zoom and screen size.
+// fractions of the map, so they hold at any size. The map is simply as wide as the page:
+// zooming and panning are left to the browser (pinch, or Ctrl/⌘ and +).
 import { html, svg, nothing } from '../../vendor/lit-html/lit-html.js';
 import { repeat } from '../../vendor/lit-html/directives/repeat.js';
 import { attempt, editValue, toast } from '../ui.js';
@@ -10,8 +11,6 @@ import { compareIds } from '../model/rules.js';
 export const MAP_IMAGE = 'img/map.webp';
 const MAP_W = 2048, MAP_H = 1442;            // the image's size, for the line drawing
 const VB_W = 1000, VB_H = 1000 * MAP_H / MAP_W;
-const ZOOMS = [1, 1.5, 2, 3];
-const ZOOM_KEY = 'trophy-map-zoom';
 const LOCKED_TITLE = 'Someone is editing this';
 
 // The end of a banner, like the map's town signs: a tab behind the face, set a little lower,
@@ -21,7 +20,6 @@ const bannerEnd = side => html`<span class="map-label-end ${side}" aria-hidden="
   <svg class="map-label-roll" viewBox="0 0 6 6"><path d="M1.2 0.2Q0.2 3.6 2.4 4.6Q4.4 5.4 4.8 3.6Q5 2.2 3.4 2.4Q2.4 2.6 2.8 3.6"/></svg>
 </span>`;
 
-let zoom = (() => { try { return ZOOMS.includes(Number(localStorage.getItem(ZOOM_KEY))) ? Number(localStorage.getItem(ZOOM_KEY)) : 1; } catch { return 1; } })();
 let placing = false;    // GM: the next click on the map places a new label
 let selected = null;    // GM: id of the label being edited
 let drag = null;        // GM: {id, part: 'label'|'place', x, y, sx, sy, moved}
@@ -43,8 +41,6 @@ export function map(app) {
     const r = stage.getBoundingClientRect();
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
   };
-
-  const setZoom = z => { zoom = z; try { localStorage.setItem(ZOOM_KEY, String(z)); } catch { /* fine */ } app.render(); };
 
   const placeLabel = async e => {
     if (!placing) { if (selected && e.target.classList.contains('map-image')) { selected = null; app.render(); } return; }
@@ -122,21 +118,12 @@ export function map(app) {
         ${gm ? html`<button class="btn ${placing ? 'btn-ghost' : 'btn-primary'} btn-sm"
           @click=${() => { placing = !placing; selected = null; app.render(); if (placing) toast('Click the exact place on the map.'); }}>
           ${placing ? 'Cancel' : '+ Label'}</button>` : nothing}
-        <div class="map-zoom" role="group" aria-label="Zoom">
-          <button class="btn btn-ghost btn-sm" title="Zoom out" ?disabled=${zoom === ZOOMS[0]}
-            @click=${() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}>&minus;</button>
-          <span class="map-zoom-value">${Math.round(zoom * 100)}%</span>
-          <button class="btn btn-ghost btn-sm" title="Zoom in" ?disabled=${zoom === ZOOMS.at(-1)}
-            @click=${() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}>+</button>
-        </div>
       </div>
     </div>
     ${editor()}
-    <div class="map-scroll">
-      <div class="map-stage ${placing ? 'placing' : ''} ${drag ? 'dragging' : ''}" style="width:${zoom * 100}%" @click=${placeLabel}>
+    <div class="map-stage ${placing ? 'placing' : ''} ${drag ? 'dragging' : ''}" @click=${placeLabel}>
         <img class="map-image" src=${MAP_IMAGE} width=${MAP_W} height=${MAP_H} alt="Map of the lands around the Blossoming Sea" draggable="false" />
         ${lines}
         ${repeat(labels, l => l.id, label)}
-      </div>
     </div>`;
 }

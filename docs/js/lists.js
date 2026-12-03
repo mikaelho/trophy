@@ -42,6 +42,10 @@ export const loadTables = once(async () => {
   return list.filter(t => t.rows.length);
 });
 
+// The Person of Interest table: d6/d6 rows of name, appearance and manner. Not one of the
+// equipment TABLES (People's equipment rolls use those).
+export const loadPersonTable = once(async () => parseTable(await fetchText('lists/person_of_interest.md'), 'Person of Interest'));
+
 // Every descriptor word (LOOK, SOUND and SMELL sections alike).
 export const loadDescriptors = once(async () =>
   (await fetchText('lists/character_descriptors.md')).split('\n').map(s => s.trim())

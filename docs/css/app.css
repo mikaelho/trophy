@@ -281,10 +281,6 @@ input[type=number], input[data-num] { text-align: right; }
 .monster-top .endurance input { text-align: center; }
 .monster-top .grow { flex: 1 1 10rem; min-width: 0; }
 .monster-top .grow2 { flex: 2 1 14rem; min-width: 0; }
-.habits { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.25rem 1rem; margin: 0.25rem 0 0.75rem; }
-.habit { display: flex; align-items: center; gap: 0.5rem; }
-.habit-die { filter: none; }
-.habit-die .die-svg { width: 1.5rem; height: 1.5rem; }
 .monster-bottom { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 .monster-bottom .grow { flex: 2 1 16rem; min-width: 0; }
 .monster-bottom .weakness { flex: 1 1 10rem; min-width: 0; }
@@ -419,12 +415,9 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 /* --- the map ------------------------------------------------------------------------- */
 .map-head { flex-wrap: wrap; gap: 0.5rem; }
 .map-tools { display: flex; align-items: center; gap: 0.75rem; }
-.map-zoom { display: inline-flex; align-items: center; gap: 0.15rem; }
-.map-zoom-value { min-width: 3rem; text-align: center; font-size: 0.8rem; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .map-editor { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
 .map-editor textarea { flex: 1; min-width: 10rem; max-width: 24rem; min-height: 0; resize: vertical; }
-.map-scroll { overflow: auto; border: 1px solid var(--base-300); border-radius: var(--radius); background: #f5f5f3; max-height: calc(100vh - 9rem); }
-.map-stage { position: relative; container-type: inline-size; min-width: 100%; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.map-stage { position: relative; container-type: inline-size; width: 100%; user-select: none; -webkit-user-select: none; }
 .map-stage.placing { cursor: crosshair; }
 .map-stage.dragging { cursor: grabbing; }
 .map-image { display: block; width: 100%; height: auto; }
@@ -466,3 +459,7 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 .map-label.editable, .map-place.editable { cursor: grab; touch-action: none; }
 .map-label.selected .map-label-face { outline: 2px solid var(--primary); outline-offset: 2px; }
 .map-place.selected { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Odds and ends: the Person of Interest under the equipment tables */
+.eq-heading { font-size: 1.125rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
+.poi-part { padding-left: 0.25rem; }
