@@ -50,7 +50,9 @@ export const spin = directive(Spin);
 // <span ${roll3d(key, color, value)}>: when key changes (the die was rolled), the die turns
 // over to its new face: for a moment it is a cube, the face it showed before on one side and
 // the new face in front, and it rolls a quarter turn (half a turn if the new face was on the
-// other side, a full turn if it is the same number). An unrolled die turns from a blank face.
+// other side, a full turn if it is the same number), in a direction of its own. When several
+// dice are rolled at once they turn one after another, in their order on the page; a die
+// waiting its turn still shows its old face. An unrolled die turns from a blank face.
 // Not when the die first appears, and not for people who ask their system for less motion.
 const reducedMotion = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 class Roll3d extends Directive {
@@ -62,7 +64,7 @@ class Roll3d extends Directive {
   update(part, [key, color, value]) {
     const el = part.element, before = el._rollValue;
     if (el._rollKey !== undefined && el._rollKey !== key && key != null && value && el.animate && !reducedMotion()) {
-      queueMicrotask(() => turnOver(el, color, before, value));
+      queueTurn(() => turnOver(el, color, before, value, batch.indexOf(el)), el);
     }
     el._rollKey = key; el._rollValue = value;
     return noChange;
@@ -70,15 +72,31 @@ class Roll3d extends Directive {
 }
 export const roll3d = directive(Roll3d);
 
+// The dice of one roll arrive in one render: gather them, then start each a step after the
+// one before it, in page order.
+const ROLL_STEP = 300;   // ms between the dice of one roll
+let batch = [], pending = [];
+function queueTurn(start, el) {
+  if (!pending.length) queueMicrotask(() => {
+    const now = pending; pending = [];
+    batch = now.map(p => p.el).filter(e => e.isConnected)
+      .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    now.forEach(p => p.start());
+  });
+  pending.push({ start, el });
+}
+
 // Where each side of the cube sits, and the turn that brings it to the front.
 const SIDE = {
   right: ['rotateY(90deg)', 'rotateY(-90deg)'], left: ['rotateY(-90deg)', 'rotateY(90deg)'],
   top: ['rotateX(90deg)', 'rotateX(-90deg)'], bottom: ['rotateX(-90deg)', 'rotateX(90deg)'],
 };
-function turnOver(el, color, from, to) {
+function turnOver(el, color, from, to, order = 0) {
   if (!el.isConnected) return;
   el.querySelector(':scope > .die-cube-stage')?.remove();
-  const half = el.getBoundingClientRect().width / 2;
+  // The die's face is 36 of its 40 units, so the cube is that size: then its front face is
+  // exactly the flat die, and nothing changes size when the cube is taken away.
+  const half = el.getBoundingClientRect().width * 0.45;
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const side = pick(Object.keys(SIDE));
   const opposite = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' }[side];
@@ -109,7 +127,8 @@ function turnOver(el, color, from, to) {
   const anim = cube.animate([
     { transform: `translateZ(${-half}px) ${start}` },
     { transform: `translateZ(${-half}px) ${start.replace(/\(-?\d+deg\)/, '(0deg)')}` },   // same function, so a full turn really turns
-  ], { duration: from === to ? 750 : 600, easing: 'cubic-bezier(0.45, 0.05, 0.25, 1)' });
+  ], { duration: from === to ? 750 : 600, delay: Math.max(0, order) * ROLL_STEP, fill: 'backwards',
+    easing: 'cubic-bezier(0.45, 0.05, 0.25, 1)' });
   const done = () => { stage.remove(); el.classList.remove('rolling'); };
   anim.onfinish = done; anim.oncancel = done;
 }

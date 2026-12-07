@@ -482,6 +482,6 @@ table.ov { border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 .die.rolling > .die-svg { visibility: hidden; }
 .die-cube-stage { position: absolute; inset: 0; perspective: 320px; pointer-events: none; }
 .die-cube { position: absolute; inset: 0; transform-style: preserve-3d; }
-.die-cube-face { position: absolute; inset: 0; backface-visibility: hidden; }
+.die-cube-face { position: absolute; inset: 5%; backface-visibility: hidden; }
 .die-cube-svg { display: block; width: 100%; height: 100%; transform: scale(1.11); }
 .die-cube-svg rect { rx: 3; }
