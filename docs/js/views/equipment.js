@@ -3,7 +3,7 @@
 // Markdown tables in lists/. Like the Django app, each viewer's rolls are their own (not
 // shared); they are kept for this browser tab.
 import { html } from '../../vendor/lit-html/lit-html.js';
-import { spin, plainDieSvg, toast } from '../ui.js';
+import { toast, rolledDie } from '../ui.js';
 import { loadTables, loadPersonTable, rollOn, tableResult } from '../lists.js';
 
 const ROLLS_KEY = 'trophy-equipment-rolls';
@@ -19,8 +19,9 @@ function load(app) {
     .catch(() => { toast('Could not load the Person of Interest table.'); });
 }
 const PERSON_PARTS = [['Name', 0], ['Appearance', 1], ['Manner', 2]];
-const dice = (d1, d2, n) => html`<span class="die" ${spin(d1 ? `${d1}:${n}` : null)}>${plainDieSvg(d1)}</span>
-  <span class="die" ${spin(d2 ? `${d2}:${n}` : null)}>${plainDieSvg(d2)}</span>`;
+// Two dice; before the first roll they show a six. n counts the rolls.
+const dice = (d1, d2, n) => html`${rolledDie({ value: d1, rollKey: d1 ? `${d1}:${n}` : null, blank: false })}
+  ${rolledDie({ value: d2, rollKey: d2 ? `${d2}:${n}` : null, blank: false })}`;
 
 export function equipment(app) {
   if (!tables) load(app);
@@ -48,8 +49,7 @@ export function equipment(app) {
             const r = rolls[t.key];
             return html`<div class="eq-row">
               <button class="btn btn-sm btn-primary" @click=${() => doRoll(t)}>Roll</button>
-              <span class="die" ${spin(r ? `${r.d1}:${r.n}` : null)}>${plainDieSvg(r?.d1)}</span>
-              <span class="die" ${spin(r ? `${r.d2}:${r.n}` : null)}>${plainDieSvg(r?.d2)}</span>
+              ${dice(r?.d1, r?.d2, r?.n)}
               <div class="eq-text"><span class="eq-title">${t.title}</span>${r ? html`<span class="dim-text"> — </span><span>${r.result}</span>` : ''}</div>
             </div>`;
           })}
@@ -58,12 +58,12 @@ export function equipment(app) {
       <div class="eq-rows poi">
         <div class="eq-row">
           <button class="btn btn-sm btn-primary" ?disabled=${!personTable} @click=${rollPerson}>Roll</button>
-          <div class="eq-text dim-text">${person ? 'Three rolls: name, appearance, manner' : personTable ? 'Name, appearance and manner, each its own roll' : 'Loading…'}</div>
+          <div class="eq-text dim-text">${personTable ? 'Name, appearance and manner: a roll each' : 'Loading…'}</div>
         </div>
-        ${person ? PERSON_PARTS.map(([label], i) => html`<div class="eq-row poi-part">
-          ${dice(person.parts[i].d1, person.parts[i].d2, person.n)}
-          <div class="eq-text"><span class="eq-title">${label}</span><span class="dim-text"> — </span><span>${person.parts[i].text}</span></div>
-        </div>`) : ''}
+        ${PERSON_PARTS.map(([label], i) => html`<div class="eq-row poi-part">
+          ${dice(person?.parts[i].d1, person?.parts[i].d2, person?.n)}
+          <div class="eq-text"><span class="eq-title">${label}</span>${person ? html`<span class="dim-text"> — </span><span>${person.parts[i].text}</span>` : ''}</div>
+        </div>`)}
       </div>
     </div>`;
 }

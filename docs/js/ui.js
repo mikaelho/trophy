@@ -27,25 +27,14 @@ export const editValue = directive(EditValue);
 // Make a textarea exactly as tall as its text.
 export function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 
-// <span ${spin(key)}>: spins the element whenever key changes (a die being rolled),
-// but not when it first appears.
-class Spin extends Directive {
-  constructor(part) {
-    super(part);
-    if (part.type !== PartType.ELEMENT) throw new Error('spin() goes on an element');
-  }
-  render() { return noChange; }
-  update(part, [key]) {
-    const el = part.element;
-    if (el._spinKey !== undefined && el._spinKey !== key && key != null && el.animate) {
-      el.animate([{ transform: 'rotate(0deg) scale(0.6)' }, { transform: 'rotate(380deg) scale(1)' }],
-        { duration: 500, easing: 'ease-out' });
-    }
-    el._spinKey = key;
-    return noChange;
-  }
-}
-export const spin = directive(Spin);
+
+// Every die that is rolled anywhere is drawn with rolledDie(): it turns over to the new face
+// when rolled (roll3d below). color: 'light' or 'dark' (the Roller's dice) or 'plain' (the
+// standard-pip dice elsewhere). rollKey changes with every roll (e.g. "value:roll number").
+export const rolledDie = ({ color = 'plain', value, rollKey, cls = 'die-svg', blank = !value }) =>
+  html`<span class="die" ${roll3d(rollKey ?? null, color, value)}>${faceSvg(color, value, cls, blank)}</span>`;
+const faceSvg = (color, value, cls, blank) => color === 'plain'
+  ? plainDieSvg(value, cls, { blank }) : dieSvg(color, value, cls, { blank });
 
 // <span ${roll3d(key, color, value)}>: when key changes (the die was rolled), the die turns
 // over to its new face: for a moment it is a cube, the face it showed before on one side and
@@ -120,7 +109,7 @@ function turnOver(el, color, from, to, order = 0) {
   cube.className = 'die-cube';
   stage.append(cube);
   render(html`${Object.entries(place).map(([k, t]) => html`<span class="die-cube-face" style="transform:${t} translateZ(${half}px)">
-    ${dieSvg(color, faces[k] || null, 'die-cube-svg', { blank: !faces[k] })}</span>`)}`, cube);
+    ${faceSvg(color, faces[k] || null, 'die-cube-svg', !faces[k])}</span>`)}`, cube);
   el.append(stage);
   el.classList.add('rolling');
   // The cube's middle sits half a die behind the page, so its front face is exactly the die.
@@ -187,10 +176,10 @@ export function dieSvg(color, value, cls = 'die-svg', { blank = false } = {}) {
 }
 
 // A plain die with standard pips, for everywhere but the Roller: dark on a light page, light
-// on a dark page (colours in the CSS). No value shows a six.
-const PLAIN = { ...PIPS, 6: [[11, 11], [29, 11], [11, 20], [29, 20], [11, 29], [29, 29]] };
-export function plainDieSvg(value, cls = 'die-svg') {
-  const face = PLAIN[value] ? value : 6;
+// on a dark page (colours in the CSS). No value shows a six, or with blank set an empty face.
+const PLAIN = { ...PIPS, 6: [[11, 11], [29, 11], [11, 20], [29, 20], [11, 29], [29, 29]], 0: [] };
+export function plainDieSvg(value, cls = 'die-svg', { blank = false } = {}) {
+  const face = PLAIN[value] ? value : blank ? 0 : 6;
   return svg`<svg viewBox="0 0 40 40" class=${cls} role="img" aria-label=${value ? `die showing ${value}` : 'die'}>
     <rect x="2" y="2" width="36" height="36" rx="6" class="die-face-plain"/>
     ${PLAIN[face].map(([x, y]) => svg`<circle cx=${x} cy=${y} r="3.6" class="die-pip-plain"/>`)}

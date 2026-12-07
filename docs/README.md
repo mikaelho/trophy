@@ -25,7 +25,8 @@ dice and the relay passes the faces to everyone; Odds and ends rolls are each vi
 - `js/model/view.js` – reading the documents (`get`, `all`, `childrenOf`)
 - `js/model/undo.js` – undo/redo at the document level (see below)
 - `js/transport.js` – the relay client, copied from vod-js
-- `js/ui.js` – edit-field behaviour, markdown, small helpers
+- `js/ui.js` – edit-field behaviour, markdown, small helpers, and the dice: draw any die that gets
+  rolled with `rolledDie()`, so it turns over to its new face like all the others
 - `js/views/characters.js` – character list and sheet
 - `js/model/hearthfire.js` – the Fort Duhrin (Hearthfire) text at the bottom of the sheet, as in the
   Django app; each character stores only its marked boxes and the shopkeeper's secret
