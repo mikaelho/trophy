@@ -3,7 +3,7 @@
 // the faces to the room, which passes them to everybody, so all see the same result.
 import { html, nothing } from '../../vendor/lit-html/lit-html.js';
 import { repeat } from '../../vendor/lit-html/directives/repeat.js';
-import { editValue, attempt, spin, dieSvg, rollD6 } from '../ui.js';
+import { editValue, attempt, dieSvg, rollD6, roll3d } from '../ui.js';
 
 export function roller(app) {
   const { data } = app;
@@ -16,7 +16,7 @@ export function roller(app) {
 
   // A die not rolled yet shows an empty face.
   const die = d => html`<span class="die ${d.value ? '' : 'unrolled'}" title=${d.value ? nothing : 'Not rolled yet'}
-    ${spin(d.value ? `${d.value}:${d.roll || 0}` : null)}>${dieSvg(d.color, d.value, 'die-svg', { blank: !d.value })}</span>`;
+    ${roll3d(d.value ? `${d.value}:${d.roll || 0}` : null, d.color, d.value)}>${dieSvg(d.color, d.value, 'die-svg', { blank: !d.value })}</span>`;
   const addButtons = (onAdd, size) => ['light', 'dark'].map(color => html`
     <button class="add-die" title=${`Add a ${color} die`} @click=${() => onAdd(color)}>${dieSvg(color, null, size)}</button>`);
   const hint = small => html`<span class="hint-text ${small ? 'small' : ''}">Add light or dark dice, then Roll.</span>`;

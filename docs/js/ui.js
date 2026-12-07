@@ -1,5 +1,5 @@
 // Shared UI helpers: the editable-field behaviour of the sheet, markdown, small widgets.
-import { html, svg, noChange, nothing } from '../vendor/lit-html/lit-html.js';
+import { html, svg, noChange, nothing, render } from '../vendor/lit-html/lit-html.js';
 import { directive, Directive, PartType } from '../vendor/lit-html/directive.js';
 import { unsafeHTML } from '../vendor/lit-html/directives/unsafe-html.js';
 import { marked } from '../vendor/marked/marked.esm.js';
@@ -46,6 +46,60 @@ class Spin extends Directive {
   }
 }
 export const spin = directive(Spin);
+
+// <span ${roll3d(key, color, value)}>: when key changes (the die was rolled), a short 3D roll:
+// for half a second a real cube, its rolled face in front and the others around it (opposite
+// faces add up to 7), drops onto the mat and tumbles to rest, then the flat die is back.
+// Not when the die first appears, and not for people who ask their system for less motion.
+const CUBE_FACES = [   // [face, transform] around the front face
+  ['front', ''], ['back', 'rotateY(180deg)'], ['right', 'rotateY(90deg)'],
+  ['left', 'rotateY(-90deg)'], ['top', 'rotateX(90deg)'], ['bottom', 'rotateX(-90deg)'],
+];
+const SIDES = { 1: [6, 2, 5, 3, 4], 2: [5, 1, 6, 3, 4], 3: [4, 1, 6, 2, 5], 4: [3, 1, 6, 2, 5], 5: [2, 1, 6, 3, 4], 6: [1, 2, 5, 3, 4] };
+const reducedMotion = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+class Roll3d extends Directive {
+  constructor(part) {
+    super(part);
+    if (part.type !== PartType.ELEMENT) throw new Error('roll3d() goes on an element');
+  }
+  render() { return noChange; }
+  update(part, [key, color, value]) {
+    const el = part.element;
+    if (el._rollKey !== undefined && el._rollKey !== key && key != null && value && el.animate && !reducedMotion()) {
+      queueMicrotask(() => tumble(el, color, value));
+    }
+    el._rollKey = key;
+    return noChange;
+  }
+}
+export const roll3d = directive(Roll3d);
+
+function tumble(el, color, value) {
+  if (!el.isConnected) return;
+  el.querySelector(':scope > .die-cube-stage')?.remove();
+  const size = el.getBoundingClientRect().width;
+  const faces = [value, ...SIDES[value]];
+  const stage = document.createElement('span');
+  stage.className = 'die-cube-stage';
+  const cube = document.createElement('span');
+  cube.className = 'die-cube';
+  stage.append(cube);
+  render(html`${CUBE_FACES.map(([, t], i) => html`<span class="die-cube-face" style="transform:${t} translateZ(${size / 2}px)">
+    ${dieSvg(color, faces[i], 'die-cube-svg')}</span>`)}`, cube);
+  el.append(stage);
+  el.classList.add('rolling');
+  // Start a turn and a bit away about a random axis mix, end square to the viewer.
+  const r = () => (Math.random() < 0.5 ? -1 : 1) * (360 + 90 * Math.floor(Math.random() * 3));
+  const [rx, ry, rz] = [r(), r(), (Math.random() - 0.5) * 120];
+  const anim = cube.animate([
+    { transform: `translateY(-55%) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(0.85)`, offset: 0 },
+    { transform: `translateY(0) rotateX(${rx * 0.15}deg) rotateY(${ry * 0.15}deg) rotateZ(${rz * 0.1}deg) scale(1)`, offset: 0.62, easing: 'ease-out' },
+    { transform: 'translateY(-9%) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)', offset: 0.8, easing: 'ease-in' },
+    { transform: 'translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)', offset: 1 },
+  ], { duration: 520, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' });
+  const done = () => { stage.remove(); el.classList.remove('rolling'); };
+  anim.onfinish = done; anim.oncancel = done;
+}
 
 // <dialog ${modal()}>: opens the dialog as a modal when it first appears (focusing the field
 // marked autofocus). Removing the element from the page closes it.
