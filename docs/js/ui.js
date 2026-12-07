@@ -47,15 +47,11 @@ class Spin extends Directive {
 }
 export const spin = directive(Spin);
 
-// <span ${roll3d(key, color, value)}>: when key changes (the die was rolled), a short 3D roll:
-// for half a second a real cube, its rolled face in front and the others around it (opposite
-// faces add up to 7), drops onto the mat and tumbles to rest, then the flat die is back.
+// <span ${roll3d(key, color, value)}>: when key changes (the die was rolled), the die turns
+// over to its new face: for a moment it is a cube, the face it showed before on one side and
+// the new face in front, and it rolls a quarter turn (half a turn if the new face was on the
+// other side, a full turn if it is the same number). An unrolled die turns from a blank face.
 // Not when the die first appears, and not for people who ask their system for less motion.
-const CUBE_FACES = [   // [face, transform] around the front face
-  ['front', ''], ['back', 'rotateY(180deg)'], ['right', 'rotateY(90deg)'],
-  ['left', 'rotateY(-90deg)'], ['top', 'rotateX(90deg)'], ['bottom', 'rotateX(-90deg)'],
-];
-const SIDES = { 1: [6, 2, 5, 3, 4], 2: [5, 1, 6, 3, 4], 3: [4, 1, 6, 2, 5], 4: [3, 1, 6, 2, 5], 5: [2, 1, 6, 3, 4], 6: [1, 2, 5, 3, 4] };
 const reducedMotion = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 class Roll3d extends Directive {
   constructor(part) {
@@ -64,39 +60,56 @@ class Roll3d extends Directive {
   }
   render() { return noChange; }
   update(part, [key, color, value]) {
-    const el = part.element;
+    const el = part.element, before = el._rollValue;
     if (el._rollKey !== undefined && el._rollKey !== key && key != null && value && el.animate && !reducedMotion()) {
-      queueMicrotask(() => tumble(el, color, value));
+      queueMicrotask(() => turnOver(el, color, before, value));
     }
-    el._rollKey = key;
+    el._rollKey = key; el._rollValue = value;
     return noChange;
   }
 }
 export const roll3d = directive(Roll3d);
 
-function tumble(el, color, value) {
+// Where each side of the cube sits, and the turn that brings it to the front.
+const SIDE = {
+  right: ['rotateY(90deg)', 'rotateY(-90deg)'], left: ['rotateY(-90deg)', 'rotateY(90deg)'],
+  top: ['rotateX(90deg)', 'rotateX(-90deg)'], bottom: ['rotateX(-90deg)', 'rotateX(90deg)'],
+};
+function turnOver(el, color, from, to) {
   if (!el.isConnected) return;
   el.querySelector(':scope > .die-cube-stage')?.remove();
-  const size = el.getBoundingClientRect().width;
-  const faces = [value, ...SIDES[value]];
+  const half = el.getBoundingClientRect().width / 2;
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const side = pick(Object.keys(SIDE));
+  const opposite = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' }[side];
+  // front: the new face; the old face goes on `side` (or behind, or it is the front itself)
+  const faces = { front: to, back: 7 - to };
+  let start;
+  if (from === to) {                     // the same number again: a full turn
+    start = pick(['rotateX(360deg)', 'rotateX(-360deg)', 'rotateY(360deg)', 'rotateY(-360deg)']);
+  } else if (from === 7 - to) {          // it was on the far side: half a turn
+    start = side === 'top' || side === 'bottom' ? 'rotateX(180deg)' : 'rotateY(180deg)';
+  } else {                               // next to it (or blank): a quarter turn
+    faces[side] = from || 0; faces[opposite] = from ? 7 - from : 0;
+    start = SIDE[side][1];
+  }
+  const rest = [1, 2, 3, 4, 5, 6].filter(n => !Object.values(faces).includes(n) && n !== 7 - to);
+  for (const k of Object.keys(SIDE)) if (!(k in faces)) faces[k] = rest.shift() ?? 0;
+  const place = { front: '', back: 'rotateY(180deg)', right: SIDE.right[0], left: SIDE.left[0], top: SIDE.top[0], bottom: SIDE.bottom[0] };
   const stage = document.createElement('span');
   stage.className = 'die-cube-stage';
   const cube = document.createElement('span');
   cube.className = 'die-cube';
   stage.append(cube);
-  render(html`${CUBE_FACES.map(([, t], i) => html`<span class="die-cube-face" style="transform:${t} translateZ(${size / 2}px)">
-    ${dieSvg(color, faces[i], 'die-cube-svg')}</span>`)}`, cube);
+  render(html`${Object.entries(place).map(([k, t]) => html`<span class="die-cube-face" style="transform:${t} translateZ(${half}px)">
+    ${dieSvg(color, faces[k] || null, 'die-cube-svg', { blank: !faces[k] })}</span>`)}`, cube);
   el.append(stage);
   el.classList.add('rolling');
-  // Start a turn and a bit away about a random axis mix, end square to the viewer.
-  const r = () => (Math.random() < 0.5 ? -1 : 1) * (360 + 90 * Math.floor(Math.random() * 3));
-  const [rx, ry, rz] = [r(), r(), (Math.random() - 0.5) * 120];
+  // The cube's middle sits half a die behind the page, so its front face is exactly the die.
   const anim = cube.animate([
-    { transform: `translateY(-55%) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(0.85)`, offset: 0 },
-    { transform: `translateY(0) rotateX(${rx * 0.15}deg) rotateY(${ry * 0.15}deg) rotateZ(${rz * 0.1}deg) scale(1)`, offset: 0.62, easing: 'ease-out' },
-    { transform: 'translateY(-9%) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)', offset: 0.8, easing: 'ease-in' },
-    { transform: 'translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)', offset: 1 },
-  ], { duration: 520, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' });
+    { transform: `translateZ(${-half}px) ${start}` },
+    { transform: `translateZ(${-half}px) ${start.replace(/\(-?\d+deg\)/, '(0deg)')}` },   // same function, so a full turn really turns
+  ], { duration: from === to ? 750 : 600, easing: 'cubic-bezier(0.45, 0.05, 0.25, 1)' });
   const done = () => { stage.remove(); el.classList.remove('rolling'); };
   anim.onfinish = done; anim.oncancel = done;
 }
