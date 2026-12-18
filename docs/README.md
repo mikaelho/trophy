@@ -51,7 +51,9 @@ dice and the relay passes the faces to everyone; Odds and ends rolls are each vi
   since GitHub Pages cannot list a folder)
 - `lists/` – copy of `trophy/lists/` (the page fetches these; GitHub Pages only serves this folder)
 - `vendor/` – third-party code, nothing loads from a CDN:
-  lit-html 3.3.3 (built from the lit repo sources), marked 18.0.10, DOMPurify 3.4.14
+  lit-html 3.3.3 (built from the lit repo sources), marked 18.4.2 (built from its v18.4.2 sources
+  with esbuild), DOMPurify 3.5.1 (its dist/purify.es.mjs). `index.html` sets a Content-Security-Policy:
+  only the page's own scripts run, whatever is written into notes
 
 ## Ledgers
 
@@ -67,6 +69,20 @@ people adding lines at the same moment never clash.
 When the page upgraded to ledgers (data version 3), each character got one "Before the
 ledger" line for whatever its Ruin, Burdens and Coin were then (above the +1 Initial; data
 version 4 gave Burdens that line too).
+
+## Campaigns and links
+
+The relay's secret (`key=`) is the game master's: with it the page can create a campaign,
+import data and restore backups. Each campaign also has its own link without the secret,
+`?relay=…#room=NAME--SECRETPART`, for its players: anyone with it can play that campaign
+(edit, roll, export) but can't create others, import or restore. In the ⋯ menu, "Copy
+campaign link" copies it, and "New campaign…" (only with the secret) asks for a name, adds a
+random part after two hyphens, copies the players' link and opens the new campaign. Exports
+are named after the part before the two hyphens, so they can go into version control as they
+are. To shut a link off, export, make a new campaign and import there. Older links of the form
+`?relay=…&room=NAME#key=…` keep working unchanged; a room in the `?` part counts only together
+with the key, so a campaign link without the key always has the room after the `#`, which never
+leaves the browser.
 
 ## Undo
 
@@ -100,7 +116,7 @@ built-in SQLite:
 
     cd dev && npm install && node server.mjs --seed ../trophy-db.json
 
-Then open http://localhost:8787/?relay=localhost:8787&room=test#key=dev in two browsers.
+Then open http://localhost:8787/?relay=localhost:8787#room=test&key=dev in two browsers.
 `--memory` keeps the database in memory only; otherwise it is saved in `dev/dev-<room>.sqlite`.
 
 To try bad connections, start it with `--chaos` and open
@@ -121,7 +137,7 @@ that lost its network) or `?do=drop` (all connections cut). Stopping the server 
 
 **Plan B for game night:** if the internet at the table fails, export the data, run the dev
 server on a laptop (`node server.mjs --seed exported.json`), and have everyone open
-`http://LAPTOP-IP:8787/?relay=http://LAPTOP-IP:8787&room=test#key=dev` on the same Wi-Fi.
+`http://LAPTOP-IP:8787/?relay=http://LAPTOP-IP:8787#room=test&key=dev` on the same Wi-Fi.
 Afterwards export from there and import back into the Cloudflare room.
 
 ## Publish on GitHub Pages

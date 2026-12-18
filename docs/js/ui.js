@@ -186,12 +186,24 @@ export function plainDieSvg(value, cls = 'die-svg', { blank = false } = {}) {
   </svg>`;
 }
 
-// Markdown -> sanitized HTML.
+// Markdown -> sanitized HTML. Anyone with a campaign's link can write these texts, so on top
+// of DOMPurify's defaults: no style (no restyling or covering the page), no form controls, and
+// links open in a new tab without telling the target where they came from. (The page's
+// Content-Security-Policy in index.html also blocks any script that might slip through.)
+const SANITIZE = {
+  FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option', 'dialog'],
+  FORBID_ATTR: ['style'],
+};
+DOMPurify.addHook('afterSanitizeAttributes', node => {
+  if (node.tagName === 'A' && node.hasAttribute('href')) { node.setAttribute('target', '_blank'); node.setAttribute('rel', 'noopener noreferrer'); }
+  if (node.tagName === 'IMG') { node.setAttribute('referrerpolicy', 'no-referrer'); node.setAttribute('loading', 'lazy'); }
+});
+const clean = htmlText => unsafeHTML(DOMPurify.sanitize(htmlText, SANITIZE));
 export function markdown(text) {
-  return unsafeHTML(DOMPurify.sanitize(marked.parse(String(text || ''), { breaks: true })));
+  return clean(marked.parse(String(text || ''), { breaks: true }));
 }
 export function markdownInline(text) {
-  return unsafeHTML(DOMPurify.sanitize(marked.parseInline(String(text || ''))));
+  return clean(marked.parseInline(String(text || '')));
 }
 
 // A message shown briefly at the bottom of the page.

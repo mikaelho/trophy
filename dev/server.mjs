@@ -3,7 +3,7 @@
 // dev/dev.sqlite (or memory with --memory).
 //
 //   cd dev && npm install && node server.mjs
-//   open http://localhost:8787/?relay=localhost:8787&room=test#key=dev
+//   open http://localhost:8787/?relay=localhost:8787#room=test&key=dev
 //
 // Options: --port N, --secret S (default "dev"), --memory, --seed path/to/django-dump.json,
 //   --chaos  enables http://localhost:PORT/__chaos?do=drop|freeze for testing bad connections:
@@ -78,20 +78,23 @@ const wss = new WebSocketServer({
 server.on('upgrade', (req, socket, head) => {
   const key = (req.headers['sec-websocket-protocol'] || '').split(',').map(s => s.trim()).find(p => p.startsWith('k.'));
   const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '');
-  if (!key || unb64(key.slice(2)) !== secret || !/^[A-Za-z0-9_-]{1,64}$/.test(name)) {
+  const master = !!key && unb64(key.slice(2)) === secret;   // as worker.js: the key creates, the name joins
+  if ((key && !master) || !/^[A-Za-z0-9_-]{1,64}$/.test(name)) {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy();
   }
   wss.handleUpgrade(req, socket, head, ws => {
+    const known = rooms.has(name) || (!memory && fs.existsSync(path.join(here, `dev-${name}.sqlite`)));
+    if (!master && (!known || !room(name).db.exists())) { ws.close(4404, 'no such campaign'); return; }
     const core = room(name);
     // The room talks to this wrapper, so --chaos can silence a connection without closing it.
     const s = { ws, frozen: false };
     const conn = { send: t => { if (!s.frozen) ws.send(t); }, close: (c, r) => ws.close(c, r) };
     sockets.add(s);
-    core.attach(conn);
+    core.attach(conn, { master });
     ws.on('message', (data, isBinary) => { if (!s.frozen) core.message(conn, isBinary ? data : data.toString()); });
     const bye = () => { sockets.delete(s); core.detach(conn); };
     ws.on('close', bye); ws.on('error', bye);
   });
 });
 
-server.listen(port, () => console.log(`Trophy dev server: http://localhost:${port}/?relay=localhost:${port}&room=test#key=${secret}`));
+server.listen(port, () => console.log(`Trophy dev server: http://localhost:${port}/?relay=localhost:${port}#room=test&key=${secret}`));

@@ -10,15 +10,19 @@
 
 export const b64url = x => btoa(String.fromCharCode(...new TextEncoder().encode(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-// ?relay=ADDRESS&room=NAME and #key=SECRET (the part after # never leaves the browser). null when not configured.
+// ?relay=ADDRESS and #room=NAME&key=SECRET (the part after # never leaves the browser). The
+// key is needed only to create a campaign: with the room name alone (after the #) the page can
+// open an existing one. The older ?room=NAME counts only together with the key, so a room
+// name sent to the web server is never enough by itself. null when not configured.
 export function relayConfig() {
   const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
   const a = (q.get('relay') || '').trim().replace(/\/+$/, ''); const key = h.get('key') || q.get('key') || '';
-  if (!a || !key) return null;
+  const named = h.get('room') || (key && q.get('room')) || '';
+  if (!a || (!key && !named)) return null;
   const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(a);
   const base = /^https:/.test(a) ? a.replace(/^https:/, 'wss:') : /^http:/.test(a) ? a.replace(/^http:/, 'ws:')
     : /^wss?:/.test(a) ? a : (local ? 'ws://' : 'wss://') + a;
-  const room = (q.get('room') || 'trophy').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'trophy';
+  const room = (named || 'trophy').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'trophy';
   return { base, key, room, host: base.replace(/^wss?:\/\//, '') };
 }
 
@@ -34,7 +38,7 @@ export class RelayPeer {
   constructor(id, cfg, { pingEvery = 25000 } = {}) { // cfg: { base, key, room }
     this.h = {}; this.conns = {}; this.up = false; this.failed = false; this.id = id || 'r' + Math.random().toString(36).slice(2, 9);
     try {
-      this.ws = new WebSocket(cfg.base + '/' + cfg.room, ['vodjs-relay', 'k.' + b64url(cfg.key)]);
+      this.ws = new WebSocket(cfg.base + '/' + cfg.room, cfg.key ? ['vodjs-relay', 'k.' + b64url(cfg.key)] : ['vodjs-relay']);
     } catch (_) { // e.g. an insecure ws:// address on an https page
       this.ws = { readyState: 3, send() {}, close() {} };
       setTimeout(() => this.emit('error', { type: 'relay-refused' }), 0);
@@ -42,7 +46,11 @@ export class RelayPeer {
     }
     this.ws.onopen = () => this.ws.send(JSON.stringify({ t: 'hi', id: this.id }));
     this.ws.onmessage = e => { this.emit('activity'); let m; try { m = JSON.parse(e.data); } catch (_) { return; } this.recv(m); };
-    this.ws.onclose = () => { clearInterval(this.ka); if (this.up) this.emit('disconnected'); else if (!this.failed) this.emit('error', { type: 'relay-refused' }); };
+    this.ws.onclose = e => {
+      clearInterval(this.ka);
+      if (e?.code === 4404) { this.failed = true; this.emit('error', { type: 'no-such-campaign' }); }   // no room by that name
+      else if (this.up) this.emit('disconnected'); else if (!this.failed) this.emit('error', { type: 'relay-refused' });
+    };
     this.ka = setInterval(() => this.ping(), pingEvery);
   }
   ping() { if (this.ws.readyState === 1) this.ws.send('{"t":"ping"}'); } // exactly this text: the relay answers it without waking up

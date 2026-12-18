@@ -1,7 +1,13 @@
 // Trophy client: boots the connection, routes between pages and draws the frame.
 //
-// Page address: index.html?relay=RELAY-ADDRESS&room=ROOM#key=SECRET
-// Pages are chosen with ?view=...&id=...; relay, room and the #key are kept on every link.
+// Page address: index.html?relay=RELAY-ADDRESS#room=CAMPAIGN&key=SECRET, or the older form
+// index.html?relay=RELAY-ADDRESS&room=CAMPAIGN#key=SECRET (?room= counts only with the key).
+// Pages are chosen with ?view=...&id=...; the relay and the #room and key are kept on every link.
+// The key (the relay's secret) is needed to create a campaign, import data and restore backups.
+// A campaign's own link has the room only: anyone with it can play, so its name should be hard
+// to guess ("New campaign" adds a random tail). The part after # never leaves the browser.
+// A room name is NAME--SECRET: the readable campaign name, two hyphens, the random secret part.
+// Exports are named after the readable part only (trophy-NAME.json), fit for version control.
 import { html, render, nothing } from '../vendor/lit-html/lit-html.js';
 import { relayConfig } from './transport.js';
 import { Data } from './data.js';
@@ -120,7 +126,7 @@ async function exportData() {
   const { exportedAt, ...rest } = data; // the relay adds a time stamp; leave it out
   const text = JSON.stringify(sortKeys(rest), null, 2) + '\n';
   const blob = new Blob([text], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `trophy-${cfg.room}.json` });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `trophy-${campaignName(cfg.room)}.json` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
@@ -142,7 +148,7 @@ function importData() {
     let found;
     try { found = readImport(JSON.parse(await file.text())); } catch (e) { return toast(e instanceof SyntaxError ? 'That file is not valid JSON.' : e.message); }
     const n = kind => Object.keys(found.docs).filter(k => k.startsWith(kind + '/')).length;
-    if (!confirm(`Replace ALL game data in room "${cfg.room}" with "${file.name}" (${found.kind}: ${n('character')} characters, ${n('monster')} monsters)?\n\nThis affects everyone in the room. The current data is kept as a backup.`)) return;
+    if (!confirm(`Replace ALL game data in campaign "${campaignName(cfg.room)}" with "${file.name}" (${found.kind}: ${n('character')} characters, ${n('monster')} monsters)?\n\nThis affects everyone in the campaign. The current data is kept as a backup.`)) return;
     const r = await attempt(app.data.importDocs(found.dataVersion, found.docs));
     if (r) { toast(`Loaded ${r.count} records.`); app.nav({}); }
   };
@@ -158,7 +164,7 @@ async function loadBackups() {
 function backupsPage() {
   if (!backups) { loadBackups(); return html`<div class="hint-text">Loading backups…</div>`; }
   const restore = async b => {
-    if (!confirm(`Replace ALL game data in room "${cfg.room}" with the backup from ${new Date(b.at).toLocaleString()}?\n\nThe current data is kept as a backup too.`)) return;
+    if (!confirm(`Replace ALL game data in campaign "${campaignName(cfg.room)}" with the backup from ${new Date(b.at).toLocaleString()}?\n\nThe current data is kept as a backup too.`)) return;
     if (await attempt(app.data.restoreBackup(b.id))) { toast('Backup restored.'); backups = null; app.nav({}); }
   };
   return html`<div class="page narrow">
@@ -184,7 +190,7 @@ function page() {
   if (view === 'people' && gm) return people(app);
   if (view === 'notes' && gm) return notes(app);
   if (view === 'equipment' && gm) return equipment(app);
-  if (view === 'backups') return backupsPage();
+  if (view === 'backups') return cfg.key ? backupsPage() : html`<p class="empty">Backups need the link with the relay key.</p>`;
   return characterList(app);
 }
 
@@ -192,6 +198,35 @@ const NAV = [['', 'Characters'], ['overview', 'Overview'], ['roller', 'Roller'],
 const navView = () => { const { view } = app.route(); return view === 'character' || (GM_VIEWS.has(view) && !gm) ? '' : view; };
 
 const statusText = { connecting: 'Connecting…', upgrading: 'Upgrading the game data…', live: 'Connected', offline: 'Reconnecting…', outdated: 'Update needed' };
+
+// --- campaigns ------------------------------------------------------------------------
+// "holvi--k3f9q2xv7m" -> "holvi"; a room without a secret part is its own name.
+const campaignName = room => room.split('--')[0] || room;
+// The link to share with the players: this campaign, without the relay key.
+const relayParam = () => new URLSearchParams(location.search).get('relay') || '';
+const campaignLink = room => `${location.origin}${location.pathname}?relay=${encodeURIComponent(relayParam())}#room=${room}`;
+async function copyText(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); }
+  catch (_) { prompt(`Copy ${what.toLowerCase()}:`, text); }
+}
+const copyCampaignLink = () => copyText(campaignLink(cfg.room), 'Campaign link');
+// A new campaign (needs the key): the name given, made safe, with a random tail so that it
+// can't be guessed. Opening it with the key creates it; its link (without the key) is copied.
+function newCampaign() {
+  const given = prompt('Name of the new campaign (letters and digits; a random part is added so it cannot be guessed):', '');
+  if (given == null) return;
+  // the readable part: lower case, single hyphens only (two hyphens start the secret part)
+  const base = given.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'campaign';
+  // 16 characters from 32 (no look-alikes such as 0/o, 1/l): 80 random bits, far beyond guessing
+  const tail = [...crypto.getRandomValues(new Uint8Array(16))].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('');
+  const room = `${base}--${tail}`;
+  const link = campaignLink(room);
+  copyText(link, 'Campaign link').finally(() => {
+    if (!confirm(`New campaign "${room}".\n\nIts link (copied, send it to the players):\n${link}\n\nOpen it now?`)) return;
+    history.replaceState(null, '', `${location.pathname}?relay=${encodeURIComponent(relayParam())}#room=${room}&key=${encodeURIComponent(cfg.key)}`);
+    location.reload();
+  });
+}
 
 function banner(d) {
   const waiting = d.outbox.length;
@@ -223,11 +258,14 @@ function frame(content) {
         <summary class="btn btn-ghost btn-sm">⋯</summary>
         <div class="menu-body" @click=${e => e.currentTarget.parentElement.removeAttribute('open')}>
           <button class="btn btn-ghost btn-sm" @click=${exportData} ?disabled=${d.status !== 'live'}>Export data…</button>
+          ${cfg.key ? html`
           <button class="btn btn-ghost btn-sm" @click=${importData} ?disabled=${d.status !== 'live'}>Import data…</button>
-          <button class="btn btn-ghost btn-sm" @click=${() => { backups = null; app.nav({ view: 'backups' }); }} ?disabled=${d.status !== 'live'}>Backups…</button>
+          <button class="btn btn-ghost btn-sm" @click=${() => { backups = null; app.nav({ view: 'backups' }); }} ?disabled=${d.status !== 'live'}>Backups…</button>` : nothing}
+          <button class="btn btn-ghost btn-sm" @click=${copyCampaignLink}>Copy campaign link</button>
+          ${cfg.key ? html`<button class="btn btn-ghost btn-sm" @click=${newCampaign}>New campaign…</button>` : nothing}
           <button class="btn btn-ghost btn-sm" @click=${cycleTheme}>Theme: ${theme}</button>
           <button class="btn btn-ghost btn-sm gm-toggle" @click=${toggleGm} aria-pressed=${gm}>GM mode: ${gm ? 'on' : 'off'}</button>
-          <div class="menu-note">Room: ${cfg.room}</div>
+          <div class="menu-note">Campaign: ${campaignName(cfg.room)}${cfg.key ? ' (with the relay key)' : ''}</div>
         </div>
       </details>
     </header>
@@ -258,9 +296,10 @@ function draw() {
 function setupPage() {
   return html`<main class="container narrow-page">
     <h1>Trophy</h1>
-    <p>This page needs the relay address and the shared secret in its address, like this:</p>
-    <pre>${location.origin + location.pathname}?relay=trophy-relay.YOUR-NAME.workers.dev&room=YOUR-GAME#key=YOUR-SECRET</pre>
-    <p>Ask the game master for the full link.</p>
+    <p>This page needs the relay address and the campaign in its address, like this:</p>
+    <pre>${location.origin + location.pathname}?relay=trophy-relay.YOUR-NAME.workers.dev#room=YOUR-CAMPAIGN</pre>
+    <p>Ask the game master for your campaign's link. (The game master starts a new campaign with
+    the relay's secret added: <code>#room=NAME&amp;key=SECRET</code>.)</p>
   </main>`;
 }
 

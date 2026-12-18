@@ -104,6 +104,9 @@ export class Data {
     peer.on('error', e => {
       if (!mine()) return;
       if (e.type === 'too-big') return this.notice('That change was too large to send.');
+      if (e.type === 'no-such-campaign') {
+        this.problem = `There is no campaign called "${this.cfg.room.split('--')[0]}". Check the link; to start a new campaign, the game master opens it with the relay key.`;
+      }
       this.dropped();
     });
     peer.on('disconnected', () => { if (mine()) this.dropped(); });
@@ -118,7 +121,7 @@ export class Data {
     if (this.status === 'outdated') return this.changed();
     this.status = this.ready ? 'offline' : 'connecting';
     this.failures++;
-    if (this.failures >= 2) this.diagnose();
+    if (this.failures >= 2 && !this.problem.startsWith('There is no campaign')) this.diagnose();
     this.changed();
     this.reconnectSoon(this.backoff + Math.random() * 500);
     this.backoff = Math.min(this.backoff * 2, 10000);
@@ -156,10 +159,10 @@ export class Data {
       problem = 'This device is offline.';
     } else {
       try {
-        const r = await fetch(http + '/check', { headers: { 'X-Relay-Key': b64url(this.cfg.key) }, cache: 'no-store' });
+        const r = await fetch(http + '/check', { headers: this.cfg.key ? { 'X-Relay-Key': b64url(this.cfg.key) } : {}, cache: 'no-store' });
         let j = null; try { j = await r.json(); } catch (_) {}
         if (!j || j.service !== 'trophy-relay') problem = `Something answers at ${this.cfg.host}, but it is not a Trophy relay (or an old version of it). Check the relay= part of the link, or redeploy the worker.`;
-        else if (j.key === 'wrong' || j.key === 'missing') problem = 'The relay rejected the secret. Check the #key= part of the link.';
+        else if (j.key === 'wrong' || (j.key === 'missing' && this.cfg.key)) problem = 'The relay rejected the secret. Check the key= part of the link.';
         else if (j.key === 'not-set') problem = 'The relay has no secret set. Run: wrangler secret put RELAY_SECRET';
         else if (j.protocol !== PROTOCOL) problem = `The relay (version ${j.protocol}) and this page (version ${PROTOCOL}) don't match. Redeploy the worker or reload the page.`;
         else problem = 'The relay is reachable, but the live connection fails. This network may block WebSockets; try another one (for example mobile data).';

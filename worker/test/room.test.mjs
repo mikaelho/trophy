@@ -83,13 +83,31 @@ test('store: migrate replaces everything once, keeps a backup, and loses a race 
   assert.deepEqual(db.getBackup(b.id).docs, { 'character/a': { name: 'Old' } });
 });
 
-test('store: only the last 10 backups are kept', () => {
-  const db = ready();
-  for (let i = 0; i < 13; i++) {
-    db.write({ version: db.dataVersion, writes: [put('character/a', { i })] });
-    db.replaceAll({ docs: { 'character/a': { i } }, dataVersion: 1, reason: 'before import' });
-  }
-  assert.equal(db.listBackups().length, 10);
+test('store: backups from the last 7 days are kept, older ones down to the newest 10', () => {
+  let t = Date.UTC(2026, 0, 1);
+  const db = new DocStore(nodeSql(), { now: () => t });
+  db.replaceAll({ docs: {}, dataVersion: 1, from: 0, reason: 'test' });
+  db.write({ version: 1, writes: [put('character/a', { i: 0 })] });
+  for (let i = 0; i < 13; i++) db.replaceAll({ docs: { 'character/a': { i } }, dataVersion: 1, reason: 'before import' });
+  assert.equal(db.listBackups().length, 13, 'all of this week are kept (a campaign link cannot flush them)');
+  t += 8 * 24 * 3600 * 1000;
+  db.replaceAll({ docs: { 'character/a': { i: 99 } }, dataVersion: 1, reason: 'before import' });
+  assert.equal(db.listBackups().length, 10, 'a week later, the newest 10');
+});
+
+test('store: the first write of a day backs up the data as it was', () => {
+  let t = Date.UTC(2026, 0, 1);
+  const db = new DocStore(nodeSql(), { now: () => t });
+  db.replaceAll({ docs: { 'character/a': { name: 'Lora' } }, dataVersion: 1, from: 0, reason: 'test' });
+  db.write({ version: 1, writes: [put('character/a', { name: 'Lora' })] });
+  const n = db.listBackups().length;
+  db.write({ version: 1, writes: [put('character/a', { name: 'Lora the Bold' })] });
+  assert.equal(db.listBackups().length, n, 'not again on the same day');
+  t += 25 * 3600 * 1000;
+  db.write({ version: 1, writes: [put('character/b', { name: 'Evian' })] });
+  const [daily] = db.listBackups();
+  assert.match(daily.reason, /^daily/);
+  assert.deepEqual(db.getBackup(daily.id).docs, { 'character/a': { name: 'Lora the Bold' } }, 'what was there before the day\'s first change');
 });
 
 test('store: version, numbering and documents survive a restart', () => {
@@ -124,9 +142,9 @@ class FakeWs {
   db() { return this.sent.filter(m => m.t === 'from' && m.from === 'db' && m.d.t === 'data').map(m => m.d.d); }
 }
 
-function join(room, id, proto = PROTOCOL) {
+function join(room, id, proto = PROTOCOL, { master = false } = {}) {
   const ws = new FakeWs();
-  room.attach(ws);
+  room.attach(ws, { master });
   room.message(ws, JSON.stringify({ t: 'hi', id }));
   room.message(ws, JSON.stringify({ t: 'to', to: 'db', d: { t: 'connect', cid: 'c-' + id, proto } }));
   ws.req = d => room.message(ws, JSON.stringify({ t: 'to', to: 'db', d: { t: 'data', cid: 'c-' + id, d } }));
@@ -168,7 +186,7 @@ test('room: migrate from version 0 reaches everyone as a fresh snapshot; a secon
 
 test('room: export, import, backups', () => {
   const room = new RoomCore({ db: ready() });
-  const a = join(room, 'alice');
+  const a = join(room, 'alice', PROTOCOL, { master: true });
   a.req({ t: 'write', rid: 1, version: 1, writes: [put('monster/m', { name: 'Kulpsis' })] });
   a.req({ t: 'export', rid: 2 });
   const exp = a.db().find(m => m.rid === 2).result;
@@ -250,4 +268,50 @@ test('room: automatic pongs count as signs of life', () => {
   assert.equal(b.closed, null);
   t = 200_000; room.message(a, '{"t":"bc","d":2}');
   assert.equal(b.closed, 1001);
+});
+
+test('room: without the relay key, import and backups are refused, play and export are not', () => {
+  const room = new RoomCore({ db: ready() });
+  const p = join(room, 'player');
+  p.req({ t: 'write', rid: 1, version: 1, writes: [put('monster/m', { name: 'Kulpsis' })] });
+  assert.equal(p.db().find(m => m.rid === 1).ok, true);
+  p.req({ t: 'export', rid: 2 });
+  assert.equal(p.db().find(m => m.rid === 2).ok, true);
+  for (const [rid, req] of [[3, { t: 'import', version: 1, docs: {} }], [4, { t: 'backups' }], [5, { t: 'backup', id: 1 }]]) {
+    p.req({ rid, ...req });
+    const r = p.db().find(m => m.rid === rid);
+    assert.equal(r.ok, false); assert.equal(r.code, 'key');
+  }
+  assert.deepEqual(room.db.getDoc('monster/m').data, { name: 'Kulpsis' }, 'nothing was replaced');
+  // the key-holder's right survives the room being rebuilt (hibernation)
+  const saved = []; const r2 = new RoomCore({ db: room.db, hooks: { save: (ws, st) => saved.push(st) } });
+  const g = join(r2, 'gm', PROTOCOL, { master: true });
+  const r3 = new RoomCore({ db: room.db }); r3.restore(g, saved.at(-1));
+  r3.message(g, JSON.stringify({ t: 'to', to: 'db', d: { t: 'data', cid: 'c-gm', d: { t: 'backups', rid: 9 } } }));
+  assert.equal(g.db().find(m => m.rid === 9).ok, true);
+});
+
+test('store: a room exists once a page has set it up, or with tables of the previous relay', () => {
+  assert.equal(fresh().exists(), false);
+  assert.equal(ready().exists(), true);
+});
+
+test('room: without the key, a real upgrade is allowed once an hour; with the key, any time', () => {
+  let t = Date.UTC(2026, 0, 1);
+  const db = new DocStore(nodeSql(), { now: () => t });
+  db.replaceAll({ docs: { 'character/a': { name: 'Lora' } }, dataVersion: 1, from: 0, reason: 'test' });
+  const room = new RoomCore({ db, now: () => t });
+  const p = join(room, 'player'), g = join(room, 'gm', PROTOCOL, { master: true });
+  p.req({ t: 'migrate', rid: 1, from: 1, to: 2, docs: { 'character/a': { name: 'Lora' } } });
+  assert.equal(p.db().find(m => m.rid === 1).ok, true, 'the normal upgrade by a player page');
+  p.req({ t: 'migrate', rid: 2, from: 2, to: 3, docs: {} });
+  assert.equal(p.db().find(m => m.rid === 2).code, 'key', 'again within the hour: refused');
+  assert.equal(db.dataVersion, 2);
+  g.req({ t: 'migrate', rid: 3, from: 2, to: 3, docs: { 'character/a': { name: 'Lora' } } });
+  assert.equal(g.db().find(m => m.rid === 3).ok, true, 'the key holder can');
+  p.req({ t: 'migrate', rid: 4, from: 2, to: 3, docs: {} });
+  assert.equal(p.db().find(m => m.rid === 4).code, 'version', 'a lost race is still just a lost race');
+  t += 3601 * 1000;
+  p.req({ t: 'migrate', rid: 5, from: 3, to: 4, docs: { 'character/a': { name: 'Lora' } } });
+  assert.equal(p.db().find(m => m.rid === 5).ok, true, 'an hour later');
 });

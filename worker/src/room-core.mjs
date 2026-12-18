@@ -16,7 +16,9 @@
 //                                                    id, so a resend is applied once; result is
 //                                                    echoed in the reply; release = lock key to free
 //                 {t:'migrate', rid, from, to, docs} upgrade: replace all documents if still at `from`
-//                 {t:'import', rid, version, docs}   replace all documents (backup kept)
+//                 {t:'import', rid, version, docs}   replace all documents (backup kept) *
+//                 * import, backups and backup only for connections made with the relay key
+//                   (attach(ws, {master: true})); others get {ok: false, code: 'key'}
 //                 {t:'export', rid}                  -> reply {result: {format, dataVersion, docs}}
 //                 {t:'backups', rid}                 -> reply {result: [{id, at, reason, dataVersion, size}]}
 //                 {t:'backup', rid, id}              -> reply {result: {dataVersion, docs}}
@@ -41,6 +43,11 @@
 import { StoreError, PROTOCOL } from './store.mjs';
 
 const DB_ID = 'db';
+const KEY_ONLY = new Set(['import', 'backups', 'backup']);
+// Without the key, a data upgrade (migrate) is allowed at most once an hour per room: pages
+// upgrade a room once per new page version, and this keeps a campaign link from being used to
+// replace the data again and again (each replacement is backed up, see store.mjs).
+const OPEN_MIGRATE_MS = 3600 * 1000;
 
 export class RoomCore {
   constructor({ db, maxMessage = 1 << 20, staleMs = 70_000, now = () => Date.now(), hooks = {} } = {}) {
@@ -49,13 +56,14 @@ export class RoomCore {
     this.locks = new Map(); // lock key -> peer id
   }
 
-  attach(ws) { this.st.set(ws, { id: null, seen: this.now(), dbCid: null }); }
+  // master: the connection was made with the relay key (may import and restore backups).
+  attach(ws, { master = false } = {}) { this.st.set(ws, { id: null, seen: this.now(), dbCid: null, master: !!master }); }
 
   // Bring back a connection after the room was rebuilt, from what save() stored.
   restore(ws, saved) {
-    const s = { id: null, seen: this.now(), dbCid: null };
+    const s = { id: null, seen: this.now(), dbCid: null, master: false };
     if (saved && typeof saved === 'object' && saved.id && !this.byId.has(saved.id)) {
-      s.id = String(saved.id); s.dbCid = saved.dbCid || null; s.seen = Number(saved.seen) || s.seen;
+      s.id = String(saved.id); s.dbCid = saved.dbCid || null; s.seen = Number(saved.seen) || s.seen; s.master = saved.master === true;
       this.byId.set(s.id, ws);
       for (const k of saved.locks || []) if (!this.locks.has(k)) this.locks.set(k, s.id);
     }
@@ -65,7 +73,7 @@ export class RoomCore {
   save(ws) {
     const s = this.st.get(ws);
     if (s && s.id && this.hooks.save) {
-      this.hooks.save(ws, { id: s.id, dbCid: s.dbCid, seen: s.seen, locks: this.locksOf(s.id) });
+      this.hooks.save(ws, { id: s.id, dbCid: s.dbCid, seen: s.seen, master: s.master, locks: this.locksOf(s.id) });
     }
   }
   locksOf(id) { const out = []; for (const [k, h] of this.locks) if (h === id) out.push(k); return out; }
@@ -155,6 +163,7 @@ export class RoomCore {
     }
     if (d.t !== 'data' || d.cid !== s.dbCid || !d.d || typeof d.d !== 'object') return;
     const r = d.d, reply = o => this.toClient(ws, { t: 'reply', rid: r.rid, ...o });
+    if (KEY_ONLY.has(r.t) && !s.master) return reply({ ok: false, error: 'Only a link with the relay key can do this.', code: 'key' });
     try {
       if (r.t === 'write') {
         const { result, docs, deleted, seq, duplicate } = this.db.write({ version: r.version, writes: r.writes, oid: r.oid, result: r.result ?? null });
@@ -163,8 +172,13 @@ export class RoomCore {
         reply({ ok: true, result });
       } else if (r.t === 'migrate' || r.t === 'import') {
         const migrate = r.t === 'migrate';
+        const open = migrate && !s.master && r.from === this.db.dataVersion;   // a real upgrade, without the key
+        if (open && this.now() - Number(this.db.getMeta('open_migrate_at') || 0) < OPEN_MIGRATE_MS) {
+          return reply({ ok: false, error: 'The data was upgraded a moment ago. Reload the page; if this repeats, open the campaign with the relay key.', code: 'key' });
+        }
         this.db.replaceAll({ docs: r.docs, dataVersion: migrate ? r.to : r.version, from: migrate ? r.from : null,
           reason: migrate ? `before upgrade to version ${r.to}` : 'before import' });
+        if (open) this.db.setMeta('open_migrate_at', this.now());
         for (const [w, st] of this.st) if (st.dbCid) this.toClient(w, this.snapshotFor(st));
         reply({ ok: true, result: { count: Object.keys(r.docs).length } });
       } else if (r.t === 'backups') {

@@ -23,7 +23,20 @@ need the page to be published; the worker rarely changes. The Free Cloudflare pl
    It checks the address, the secret, the version, the live connection, the game data and
    round-trip times, and says what to fix if something is wrong. Worth running before a session.
 5. Open the game with the relay address, a room name and the secret:
-   `https://<you>.github.io/trophy/?relay=trophy-relay.<your-name>.workers.dev&room=campaign1#key=YOUR-SECRET`
+   `https://<you>.github.io/trophy/?relay=trophy-relay.<your-name>.workers.dev#room=campaign1&key=YOUR-SECRET`
+
+**Campaign links.** The secret is needed only to create a room, to import data and to restore
+backups. A room that already holds a campaign opens with its name alone, so the players get a
+link without the secret: `…?relay=…#room=holvi--k3f9q2xv7m`. The name is then what keeps the
+campaign private, so "New campaign…" in the page's ⋯ menu (shown with the secret) adds a random
+part after two hyphens; exports are named after the part before them (`trophy-holvi.json`).
+A room name that holds nothing yet is refused without the secret (close code 4404), so a
+mistyped or guessed name creates nothing.
+
+**Backups.** The room keeps a backup before every import and upgrade, and one a day, before
+the day's first change, so ordinary edits can be undone too. Backups from the last 7 days are
+all kept, older ones down to the newest 10. Without the secret, a data upgrade is allowed only
+once an hour per room, so a campaign link can't be used to replace the data over and over.
 
 Each room name is a separate game with its own data. The page remembers the relay settings,
 so after the first visit the plain page address works on that device.

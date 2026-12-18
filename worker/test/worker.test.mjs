@@ -140,3 +140,19 @@ test('worker: /check reports reachability, secret and protocol', async () => {
     headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': 'vodjs-relay, k.' + enc('nope') } }), env);
   assert.equal(ws.status, 403);
 });
+
+test('worker: the key is optional; the room learns whether it was given, and never from the browser', async () => {
+  const env = { RELAY_SECRET: 'sésame' };
+  const enc = s => Buffer.from(s).toString('base64url');
+  let seen = null;
+  env.ROOMS = { idFromName: n => n, get: id => ({ fetch: req => { seen = { id, master: req.headers.get('X-Trophy-Master') }; return new Response('ok'); } }) };
+  const open = (protocols, extra = {}) => worker.fetch(new Request('https://relay.example/holvi--k3f9q2xv7m', {
+    headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': protocols, ...extra } }), env);
+  await open('vodjs-relay, k.' + enc('sésame'));
+  assert.deepEqual(seen, { id: 'holvi--k3f9q2xv7m', master: '1' });
+  await open('vodjs-relay', { 'X-Trophy-Master': '1' });     // a browser can't claim the key
+  assert.deepEqual(seen, { id: 'holvi--k3f9q2xv7m', master: '0' });
+  seen = null;
+  assert.equal((await open('vodjs-relay, k.' + enc('nope'))).status, 403, 'a wrong key is still refused');
+  assert.equal(seen, null);
+});

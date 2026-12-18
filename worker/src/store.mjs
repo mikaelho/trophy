@@ -24,7 +24,9 @@ const KEY_RE = /^[a-z][a-z0-9_]{0,31}\/[A-Za-z0-9_-]{1,64}$/;
 const MAX_DOC = 256 * 1024;       // bytes of JSON per document
 const MAX_BATCH = 500;            // writes per batch
 const APPLIED_KEEP_MS = 2 * 24 * 3600 * 1000;
-const BACKUPS_KEEP = 10;
+const BACKUPS_KEEP = 10;                       // backups always kept: the newest 10 ...
+const BACKUPS_KEEP_MS = 7 * 24 * 3600 * 1000;  // ... and every one from the last 7 days
+const DAILY_MS = 24 * 3600 * 1000;             // a backup before the first write of each day
 
 export class StoreError extends Error {
   constructor(message, code = 'invalid', extra = {}) { super(message); this.code = code; Object.assign(this, extra); }
@@ -68,6 +70,10 @@ export class DocStore {
     return out;
   }
 
+  // Whether this room holds a campaign: set up by a page (data version 1 or later), or with
+  // tables of the previous relay version. Without the relay key only such rooms can be opened.
+  exists() { return this.dataVersion > 0 || Object.keys(this.legacyTables()).length > 0; }
+
   snapshot() {
     const snap = { dataVersion: this.dataVersion, docs: this.allDocs() };
     if (this.dataVersion === 0) {
@@ -85,6 +91,9 @@ export class DocStore {
     if (!Array.isArray(writes) || !writes.length) throw new StoreError('Nothing to write.');
     if (writes.length > MAX_BATCH) throw new StoreError('Too many changes at once.');
     oid = oid == null ? null : String(oid).slice(0, 64);
+    // A backup of the data as it was before the first change of the day: ordinary edits (a
+    // deleted character, a wiped field) can then be undone from Backups, not only imports.
+    if (this.dataVersion > 0 && this.now() - this.lastBackupAt() >= DAILY_MS) this.backup('daily, before the day\'s changes');
     if (oid) {
       const seen = this.sql.all(`SELECT result FROM store_applied WHERE oid = ?`, oid)[0];
       if (seen) return { result: JSON.parse(seen.result), docs: [], deleted: [], seq: this.seq, duplicate: true };
@@ -162,8 +171,10 @@ export class DocStore {
     const docs = Object.fromEntries(this.allDocs().map(([k, , d]) => [k, d]));
     if (!Object.keys(docs).length) return; // nothing worth keeping (e.g. the first upgrade of an old room)
     this.sql.all(`INSERT INTO store_backups (at, reason, data_version, docs) VALUES (?, ?, ?, ?)`, this.now(), String(reason).slice(0, 100), this.dataVersion, JSON.stringify(docs));
-    this.sql.all(`DELETE FROM store_backups WHERE id NOT IN (SELECT id FROM store_backups ORDER BY id DESC LIMIT ${BACKUPS_KEEP})`);
+    this.sql.all(`DELETE FROM store_backups WHERE at < ? AND id NOT IN (SELECT id FROM store_backups ORDER BY id DESC LIMIT ${BACKUPS_KEEP})`,
+      this.now() - BACKUPS_KEEP_MS);
   }
+  lastBackupAt() { return Number(this.sql.all(`SELECT max(at) AS at FROM store_backups`)[0]?.at || 0); }
 
   listBackups() {
     return this.sql.all(`SELECT id, at, reason, data_version, length(docs) AS size FROM store_backups ORDER BY id DESC`)

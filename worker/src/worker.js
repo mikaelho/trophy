@@ -4,7 +4,9 @@
 // store.mjs. Nothing here knows about Trophy: the page owns the data layout and the rules.
 //
 // Anyone connecting must present the shared secret (RELAY_SECRET), sent in the WebSocket
-// subprotocol list as "k.<base64url of the secret>" so it stays out of URLs and logs.
+// subprotocol list as "k.<base64url of the secret>" so it stays out of URLs and logs. The key
+// is needed to create a room (and to import or restore backups); an existing room can be
+// joined with its name alone, so a campaign's link can be shared without the key.
 //
 // Connections use the WebSocket Hibernation API: between messages the room can be unloaded
 // while connections stay open, so an idle room (a forgotten open tab) costs no duration.
@@ -43,11 +45,16 @@ export default {
       }
       return new Response('Trophy relay is running.', { status: 200, headers: CORS });
     }
+    // With the relay key any room can be opened (and so created). Without it, only a room that
+    // already holds a campaign: the room name is then the secret. A wrong key is refused.
     const key = (request.headers.get('Sec-WebSocket-Protocol') || '').split(',').map(s => s.trim()).find(p => p.startsWith('k.'));
-    if (!key || !keyOk(env, key.slice(2))) return new Response('forbidden', { status: 403 });
+    const master = !!key && keyOk(env, key.slice(2));
+    if (key && !master) return new Response('forbidden', { status: 403 });
     const room = url.pathname.replace(/^\/+/, '');
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(room)) return new Response('bad room name', { status: 400 });
-    return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(request);
+    const headers = new Headers(request.headers);
+    headers.set('X-Trophy-Master', master ? '1' : '0');   // set here only, never taken from the browser
+    return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(new Request(request.url, { method: 'GET', headers }));
   }
 };
 
@@ -74,10 +81,16 @@ export class Room {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
   }
 
-  async fetch() {
+  async fetch(request) {
+    const master = request.headers.get('X-Trophy-Master') === '1';
     const { 0: client, 1: server } = new WebSocketPair();
+    if (!master && !this.core.db.exists()) {
+      // No campaign by this name: say so (close code 4404) instead of creating one.
+      server.accept(); server.close(4404, 'no such campaign');
+      return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'vodjs-relay' } });
+    }
     this.ctx.acceptWebSocket(server);
-    this.core.attach(server);
+    this.core.attach(server, { master });
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'vodjs-relay' } });
   }
 
