@@ -32,6 +32,8 @@ export function roller(app) {
   // Roll every die shown here: {dieId: face}.
   const roll = dice => Object.fromEntries(dice.map(d => [d.id, rollD6()]));
 
+  // Roll 1: the first die on the mat (left to right) that has not been rolled yet.
+  const nextUnrolled = mat.find(d => !d.value);
   // A die not rolled yet shows an empty face.
   const die = d => rolledDie({ color: d.color, value: d.value, rollKey: d.value ? `${d.value}:${d.roll || 0}` : null });
   const addButtons = (onAdd, size) => ['light', 'dark'].map(color => html`
@@ -60,6 +62,8 @@ export function roller(app) {
         <div class="add-row"><span class="hint-label">Add</span>${addButtons(color => act('roller_add_die', { color }), 'die-svg medium')}</div>
         <div class="add-row">
           <button class="btn btn-sm btn-primary" @click=${() => act('roller_roll', { values: roll(mat) })}>Roll</button>
+          <button class="btn btn-sm" title="Roll the next die that has not been rolled yet" ?disabled=${!nextUnrolled}
+            @click=${() => act('roller_roll', { values: roll([nextUnrolled]) })}>Roll 1</button>
           <button class="btn btn-sm btn-ghost" @click=${() => act('roller_clear')}>Clear mat</button>
         </div>
       </div>
