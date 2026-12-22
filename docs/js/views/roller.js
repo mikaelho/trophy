@@ -5,6 +5,24 @@ import { html, nothing } from '../../vendor/lit-html/lit-html.js';
 import { repeat } from '../../vendor/lit-html/directives/repeat.js';
 import { editValue, attempt, dieSvg, rollD6, rolledDie } from '../ui.js';
 
+// The GM's own dice (GM mode only): a mat like the shared one, but nothing is sent to the
+// room; the dice live in this browser (kept per campaign), so only the GM sees them.
+const gmKey = app => `trophy-gm-dice:${app.data.cfg?.room || ''}`;
+let gmMat = null, gmRoom = null;
+function gmDice(app) {
+  if (gmMat && gmRoom === gmKey(app)) return gmMat;
+  gmRoom = gmKey(app);
+  try { const v = JSON.parse(localStorage.getItem(gmRoom) || '[]'); gmMat = Array.isArray(v) ? v : []; } catch { gmMat = []; }
+  return gmMat;
+}
+function setGmDice(app, dice) {
+  gmMat = dice;
+  try { localStorage.setItem(gmKey(app), JSON.stringify(dice)); } catch { /* private window: kept for this visit */ }
+  app.render();
+}
+let gmSeq = 0;
+const gmId = () => `g${Date.now().toString(36)}${(gmSeq++).toString(36)}`;
+
 export function roller(app) {
   const { data } = app;
   const row = data.get('roller', 'main') || { mat: [], sections: [] };
@@ -19,6 +37,20 @@ export function roller(app) {
   const addButtons = (onAdd, size) => ['light', 'dark'].map(color => html`
     <button class="add-die" title=${`Add a ${color} die`} @click=${() => onAdd(color)}>${dieSvg(color, null, size)}</button>`);
   const hint = small => html`<span class="hint-text ${small ? 'small' : ''}">Add light or dark dice, then Roll.</span>`;
+
+  const gmArea = () => {
+    const dice = gmDice(app);
+    return html`
+      <h2 class="group-head">GM's dice <span class="hint-text small">only you see these</span></h2>
+      <div class="roller-bar">
+        <div class="add-row"><span class="hint-label">Add</span>${addButtons(color => setGmDice(app, [...dice, { id: gmId(), color, value: null }]), 'die-svg medium')}</div>
+        <div class="add-row">
+          <button class="btn btn-sm btn-primary" @click=${() => setGmDice(app, dice.map(d => ({ ...d, value: rollD6(), roll: (d.roll || 0) + 1 })))}>Roll</button>
+          <button class="btn btn-sm btn-ghost" @click=${() => setGmDice(app, [])}>Clear mat</button>
+        </div>
+      </div>
+      <div class="mat gm-mat">${dice.length ? repeat(dice, d => d.id, die) : hint(false)}</div>`;
+  };
 
   return html`
     <div class="page narrow">
@@ -65,6 +97,7 @@ export function roller(app) {
       }}>
         <input class="input input-sm" name="name" autocomplete="off" placeholder="+ add section (e.g. a character)" />
       </form>
+      ${app.isGm() ? gmArea() : nothing}
 
       <h2 class="group-head">Roll Reference</h2>
       <div class="ref-cards">${REFERENCE}</div>
